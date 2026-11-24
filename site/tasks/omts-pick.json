@@ -1,5 +1,0 @@
-{
-  "title": "OMTS Pick and Place",
-  "description": "Pick a raw stock billet from the infeed and place it in the CNC vise in the **Open Machine Tending Solution** workcell. The benchmark measures the billet’s distance from the vise target and reports whether it has settled.",
-  "fragment_url": "https://app.viam.com/fragment/bde2370f-9f82-458a-9cb6-4b281eae8117"
-}
