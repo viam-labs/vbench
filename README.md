@@ -43,3 +43,17 @@ Configure the module on a machine with Generic components named `sim-world` (Isa
 Build the private example module with `make -C example module.tar.gz`. Deploy `awinter:omts-example` to the OMTS simulator and add a Generic component named `pick` with model `awinter:omts-example:pick`. It depends on `sim-world`, `cnc-cover`, `gripper`, and the built-in motion service (`builtin`). Leave the cover fully open and stationary during the run.
 
 The blocking `{"command":"pick"}` reads the simulated billet pose, then uses planned arm motion and the gripper to place the billet on the vise. It assumes the benchmark reset has left the billet flat and aligned to the world axes. It does not teleport the billet or score the attempt; use the task module's `{"command":"run","seed":0}` for reset → pick → eval.
+
+## Leaderboard site
+
+Add batch result files to [`site/scores/`](site/scores/), using the bundled `omts-example.json` as the format: a `module` URL and a `scores` array. Use a distinct filename per batch (for example, `my-module-run-1.json`). Batches with the same module URL are combined; errors count as failed attempts. Edit `site/config.json` to change the Viam fragment link.
+
+Use Node.js 22.12 or later. From the repository root:
+
+```sh
+cd site
+npm ci
+npm run dev
+```
+
+Open `http://localhost:4321`. `npm run build` generates the static site in `site/dist/`. Netlify reads the root `netlify.toml`, which sets `site` as the base directory, runs `npm run build`, and publishes `dist`.

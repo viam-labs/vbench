@@ -1,3 +1,6 @@
 __pycache__/
 *.tar.gz
 scores*.json
+/site/dist/
+/site/.astro/
+/site/node_modules/
