@@ -41,13 +41,18 @@ function moduleLabel(url: string) {
 <Layout title={task.title}>
   <p class="eyebrow">Task leaderboard</p>
   <h1>{task.title}</h1>
-  <div class="description" set:html={description} />
-  <a class="button" href={task.fragment_url}>View the Viam task fragment</a>
-  {task.preview_image && (
-    <img class="preview" src={task.preview_image.src} alt={task.preview_image.alt} />
-  )}
+  <div class:list={['task-intro', { 'with-preview': task.preview_image }]}>
+    <div>
+      <div class="description" set:html={description} />
+      <a class="button" href={task.fragment_url}>View the task's fragment</a>
+    </div>
+    {task.preview_image && (
+      <img class="preview" src={task.preview_image.src} alt={task.preview_image.alt} />
+    )}
+  </div>
   <section aria-labelledby="results-title">
     <h2 id="results-title">Results</h2>
+    <p>Each row is a module in the Viam registry that was judged by the task fragment's scorer.</p>
     <div class="results">
       <table aria-labelledby="results-title">
         <thead>
@@ -73,7 +78,12 @@ function moduleLabel(url: string) {
 
 <style>
   .description { max-width: 68ch; line-height: 1.6; }
-  .preview { display: block; max-width: 100%; height: auto; margin-top: 2rem; }
+  .task-intro { display: grid; gap: 1.5rem; align-items: start; }
+  .preview { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; }
+  @media (min-width: 48rem) {
+    .task-intro.with-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); gap: 2rem; }
+    .preview { aspect-ratio: auto; height: auto; }
+  }
   section { margin-top: 2.5rem; }
   .results { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
