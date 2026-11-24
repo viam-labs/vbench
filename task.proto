@@ -1,0 +1,29 @@
+// Provisional task API. This schema is not wired into the current DoCommand implementation.
+syntax = "proto3";
+
+package vbench.task;
+
+service Task {
+  // Reset with the seed, run the task, then evaluate the result.
+  rpc Run(RunRequest) returns (Score);
+  rpc Reset(ResetRequest) returns (ResetResponse);
+  rpc Eval(EvalRequest) returns (Score);
+}
+
+message RunRequest {
+  int64 seed = 1; // Defaults to 0.
+}
+
+message ResetRequest {
+  int64 seed = 1; // Defaults to 0.
+}
+
+message ResetResponse {}
+
+message EvalRequest {}
+
+message Score {
+  bool passed = 1 [json_name = "pass"];
+  double distance = 2; // Distance to the target in meters.
+  bool settled = 3;
+}
