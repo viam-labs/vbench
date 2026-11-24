@@ -35,3 +35,9 @@ The `awinter:omts-task:task` Generic component accepts `DoCommand` requests with
 Configure the module on a machine with Generic components named `sim-world` (Isaac Sim) and `pick` (a blocking `{"command":"pick"}` handler). `reset` only moves `raw_stock`; it does not reset the arm or cover. The seed determines the infeed X/Y offsets within ±50 mm.
 
 `eval` measures the billet center’s 3D distance to the vise target in meters. `pass` means the distance is below 38.1 mm; `settled` separately reports whether the sampled poses stayed within 1 mm and 1° of the initial sample over 100 ms.
+
+### Known-pose pick example
+
+Build the private example module with `make -C example module.tar.gz`. Deploy `awinter:omts-example` to the OMTS simulator and add a Generic component named `pick` with model `awinter:omts-example:pick`. It depends on `sim-world`, `cnc-cover`, `gripper`, and the built-in motion service (`builtin`). Leave the cover fully open and stationary during the run.
+
+The blocking `{"command":"pick"}` reads the simulated billet pose, then uses planned arm motion and the gripper to place the billet on the vise. It assumes the benchmark reset has left the billet flat and aligned to the world axes. It does not teleport the billet or score the attempt; use the task module's `{"command":"run","seed":0}` for reset → pick → eval.
