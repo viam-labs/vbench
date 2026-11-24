@@ -46,7 +46,9 @@ The blocking `{"command":"pick"}` reads the simulated billet pose, then uses pla
 
 ## Leaderboard site
 
-Add batch result files to [`site/scores/`](site/scores/), using the bundled `omts-example.json` as the format: a `module` URL and a `scores` array. Use a distinct filename per batch (for example, `my-module-run-1.json`). Batches with the same module URL are combined; errors count as failed attempts. Edit `site/config.json` to change the Viam fragment link.
+Add each task as `site/tasks/<slug>.json`, with a `title`, a Markdown `description`, and a Viam `fragment_url`. The task appears on the home page and at `/task/<slug>`. For a preview, put an image in `site/public/` and add `"preview_image": {"src":"/filename.png","alt":"Description of the image"}` to the task JSON. An HTTP(S) image URL also works.
+
+Put batch result files in `site/scores/<slug>/`, using `site/scores/omts-pick/omts-example.json` as the format: a `module` URL and a `scores` array. Use a distinct filename per batch (for example, `my-module-run-1.json`). Batches with the same module URL are combined within each task; errors count as failed attempts.
 
 Use Node.js 22.12 or later. From the repository root:
 

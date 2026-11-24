@@ -1,75 +1,18 @@
 ---
 import { getCollection } from 'astro:content';
-import config from '../../config.json';
+import Layout from '../layouts/Layout.astro';
 
-const fragment = new URL(config.fragment_url);
-if (!['https:', 'http:'].includes(fragment.protocol) || !fragment.hostname) {
-  throw new Error('config.json: fragment_url must be an HTTP(S) URL');
-}
-
-const totals = new Map<string, { attempts: number; passes: number; errors: number }>();
-for (const { data: batch } of await getCollection('scores')) {
-  if (!batch.scores.length) continue;
-  const row = totals.get(batch.module) ?? { attempts: 0, passes: 0, errors: 0 };
-  for (const score of batch.scores) {
-    const errored = score.error != null;
-    row.attempts++;
-    if (errored) row.errors++;
-    else if (score.pass) row.passes++;
-  }
-  totals.set(batch.module, row);
-}
-const rows = [...totals].sort(([urlA, a], [urlB, b]) =>
-  b.passes * a.attempts - a.passes * b.attempts || b.attempts - a.attempts || urlA.localeCompare(urlB),
+const tasks = (await getCollection('tasks')).sort((a, b) =>
+  a.data.title.localeCompare(b.data.title) || a.id.localeCompare(b.id),
 );
-
-function moduleLabel(url: string) {
-  return new URL(url).pathname.replace(/^\/module\//, '').replace(/^\/+|\/+$/g, '') || url;
-}
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OMTS benchmark leaderboard</title>
-  </head>
-  <body>
-    <main>
-      <h1>OMTS benchmark leaderboard</h1>
-      <p><a href={fragment.href}>View the Viam task fragment</a></p>
-      <div class="results">
-        <table aria-label="OMTS benchmark results">
-          <thead>
-            <tr>
-              <th scope="col">Rank</th><th scope="col">Module</th>
-              <th scope="col">Pass rate</th><th scope="col">Passed / attempts</th><th scope="col">Errors</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length ? rows.map(([url, total], index) => (
-              <tr>
-                <td>{index + 1}</td><th scope="row"><a href={url}>{moduleLabel(url)}</a></th>
-                <td>{(100 * total.passes / total.attempts).toFixed(1)}%</td>
-                <td>{total.passes} / {total.attempts}</td><td>{total.errors}</td>
-              </tr>
-            )) : <tr><td colspan="5">No benchmark results yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <footer>Ranked by pass rate, then by attempt count. Errors count as failed attempts.</footer>
-    </main>
-  </body>
-</html>
-
-<style is:global>
-  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-  main { max-width: 52rem; margin: 3rem auto; padding: 0 1rem; }
-  h1 { line-height: 1.15; }
-  .results { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { padding: .65rem; border-bottom: 1px solid GrayText; text-align: left; }
-  td { white-space: nowrap; }
-  footer { margin-top: 1rem; font-size: .9rem; }
-</style>
+<Layout title="Benchmark Tasks">
+  <p class="eyebrow">Viam Benchmarks</p>
+  <h1>Benchmark tasks</h1>
+  {tasks.length ? (
+    <ul>
+      {tasks.map(({ id, data }) => <li><a href={`/task/${encodeURIComponent(id)}`}>{data.title}</a></li>)}
+    </ul>
+  ) : <p>No benchmark tasks configured.</p>}
+</Layout>

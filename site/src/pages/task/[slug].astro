@@ -1,0 +1,83 @@
+---
+import { getCollection } from 'astro:content';
+import MarkdownIt from 'markdown-it';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const [tasks, scores] = await Promise.all([getCollection('tasks'), getCollection('scores')]);
+  for (const { id } of scores) {
+    if (!tasks.some(task => id.startsWith(`${task.id}/`))) {
+      throw new Error(`scores/${id}.json has no matching task configuration`);
+    }
+  }
+  return tasks.map(({ id, data: task }) => ({
+    params: { slug: id },
+    props: { task, batches: scores.filter(batch => batch.id.startsWith(`${id}/`)) },
+  }));
+}
+
+const { task, batches } = Astro.props;
+const description = new MarkdownIt({ html: false }).render(task.description);
+const totals = new Map<string, { attempts: number; passes: number; errors: number }>();
+for (const { data: batch } of batches) {
+  if (!batch.scores.length) continue;
+  const row = totals.get(batch.module) ?? { attempts: 0, passes: 0, errors: 0 };
+  for (const score of batch.scores) {
+    row.attempts++;
+    if (score.error != null) row.errors++;
+    else if (score.pass) row.passes++;
+  }
+  totals.set(batch.module, row);
+}
+const rows = [...totals].sort(([urlA, a], [urlB, b]) =>
+  b.passes * a.attempts - a.passes * b.attempts || b.attempts - a.attempts || urlA.localeCompare(urlB),
+);
+
+function moduleLabel(url: string) {
+  return new URL(url).pathname.replace(/^\/module\//, '').replace(/^\/+|\/+$/g, '') || url;
+}
+---
+
+<Layout title={task.title}>
+  <p class="eyebrow">Task leaderboard</p>
+  <h1>{task.title}</h1>
+  <div class="description" set:html={description} />
+  <a class="button" href={task.fragment_url}>View the Viam task fragment</a>
+  {task.preview_image && (
+    <img class="preview" src={task.preview_image.src} alt={task.preview_image.alt} />
+  )}
+  <section aria-labelledby="results-title">
+    <h2 id="results-title">Results</h2>
+    <div class="results">
+      <table aria-labelledby="results-title">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th><th scope="col">Module</th>
+            <th scope="col">Pass rate</th><th scope="col">Passed / attempts</th><th scope="col">Errors</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length ? rows.map(([url, total], index) => (
+            <tr>
+              <td>{index + 1}</td><th scope="row"><a href={url}>{moduleLabel(url)}</a></th>
+              <td>{(100 * total.passes / total.attempts).toFixed(1)}%</td>
+              <td>{total.passes} / {total.attempts}</td><td>{total.errors}</td>
+            </tr>
+          )) : <tr><td colspan="5">No benchmark results yet.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Ranked by pass rate, then by attempt count. Errors count as failed attempts.</p>
+  </section>
+</Layout>
+
+<style>
+  .description { max-width: 68ch; line-height: 1.6; }
+  .preview { display: block; max-width: 100%; height: auto; margin-top: 2rem; }
+  section { margin-top: 2.5rem; }
+  .results { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  thead { background: #201e22; }
+  th, td { padding: .7rem; border-bottom: 1px solid var(--line); text-align: left; }
+  td { white-space: nowrap; }
+</style>
