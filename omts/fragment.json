@@ -3,7 +3,7 @@
     {
       "name": "omts-workcell",
       "package": "f7478a9a-c1b0-4c11-b562-417bd2b8cae0/omts-workcell",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "type": "archive"
     }
   ],
@@ -126,18 +126,17 @@
       "attributes": { "geometries": [{ "type": "box", "label": "cnc-top", "x": 363.13, "y": 465, "z": 1.53 }] }
     },
     {
-      "name": "cnc-parked-door",
-      "api": "rdk:component:generic",
-      "model": "viam:obstacle-pack:obstacle",
-      "frame": { "parent": "world", "translation": { "x": -394.41, "y": 102.48, "z": 1352.15 } },
-      "attributes": { "geometries": [{ "type": "box", "label": "cnc-parked-door", "x": 5, "y": 390, "z": 567 }] }
-    },
-    {
-      "name": "cnc-parked-door-top",
-      "api": "rdk:component:generic",
-      "model": "viam:obstacle-pack:obstacle",
-      "frame": { "parent": "world", "translation": { "x": -569.02, "y": 102.48, "z": 1633.27 } },
-      "attributes": { "geometries": [{ "type": "box", "label": "cnc-parked-door-top", "x": 354, "y": 390, "z": 4.76 }] }
+      "name": "cnc-cover",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:isaac-sim:arm",
+      "frame": { "parent": "world", "translation": { "x": -570, "y": 102.48, "z": 1020 } },
+      "attributes": {
+        "world": "sim-world",
+        "prim_path": "/World/CNCCover",
+        "end_effector_prim": "/World/CNCCover/Door",
+        "joint_names": ["CoverSlide"],
+        "kinematics_url": "file://${packages.archive.omts-workcell}/cnc-cover.urdf"
+      }
     },
     {
       "name": "vise-base",

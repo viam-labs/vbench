@@ -10,6 +10,12 @@ With the Viam CLI authenticated to the destination organization, run:
 make upload-omts-workcell ORG_ID="$ORG_ID"
 ```
 
-This uploads an organization-scoped `archive` package named `omts-workcell`, not a public registry item. The default version is `0.1.1`; set `OMTS_WORKCELL_VERSION` when publishing a new revision. Pin that version in the fragment and set the world’s `usd_stage` to `${packages.archive.omts-workcell}/workcell.usda`.
+This uploads an organization-scoped `archive` package named `omts-workcell`, not a public registry item. The default version is `0.1.2`; set `OMTS_WORKCELL_VERSION` when publishing a new revision. Pin that version in the fragment and set the world’s `usd_stage` to `${packages.archive.omts-workcell}/workcell.usda`.
 
-[`omts/fragment.json`](omts/fragment.json) is the production OMTS simulation fragment. It pins the archive to `0.1.1` and uses the uploading organization’s package ID, so machines using it must have access to that archive. The fragment adds the UR5e, 2F-85, cameras, and primitive billet separately from the stage. Its planner boxes mirror the table, CNC, and vise colliders; keep them in sync if the stage geometry changes. The CNC's parked L-shaped cover leaves the vise bay open from above.
+[`omts/fragment.json`](omts/fragment.json) adds the UR5e, 2F-85, cameras, and primitive billet separately from the stage. The planner uses static boxes for the table, CNC shell, and vise, and [`omts/cnc-cover.urdf`](omts/cnc-cover.urdf) for the two panels that move with the cover joint. Keep these collision models in sync with the stage.
+
+## Operate the CNC cover in simulation
+
+Upload archive `0.1.2`, apply the updated fragment, and restart the Isaac Sim module to load the new stage. The cover starts open. Call `MoveToJointPositions` on `cnc-cover` with `{"positions":{"values":[0]}}` to open or `{"positions":{"values":[-400]}}` to close. `GetJointPositions` reports travel in millimeters.
+
+Before moving the cover, park the UR5e outside the full door sweep and stop any robot motion. The home pose is not a verified standby pose. Direct joint commands do not collision-plan or interlock with the UR5e; wait for the cover motion to finish before planning the next arm move.

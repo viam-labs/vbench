@@ -6,7 +6,7 @@
 )
 
 # Simplified from Intrinsic OMTS configs/omts and SDF collision geometry.
-# No outer safety enclosure. The CNC door and vise jaws are fixed open.
+# No outer safety enclosure. The CNC cover starts open; the vise jaws are fixed open.
 # Only cubes collide; Xforms named *Surface or RobotMount are placement references.
 def Xform "World"
 {
@@ -112,29 +112,6 @@ def Xform "World"
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
         }
 
-        def Cube "ParkedDoor" (
-            prepend apiSchemas = ["PhysicsCollisionAPI"]
-        )
-        {
-            double size = 1
-            color3f[] primvars:displayColor = [(0.40, 0.50, 0.57)]
-            double3 xformOp:translate = (0.20248, -0.17559, 0.33215)
-            float3 xformOp:scale = (0.39, 0.005, 0.567)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
-        }
-
-        # Horizontal leg of the L-shaped door, shifted with the front panel.
-        def Cube "ParkedDoorTop" (
-            prepend apiSchemas = ["PhysicsCollisionAPI"]
-        )
-        {
-            double size = 1
-            color3f[] primvars:displayColor = [(0.40, 0.50, 0.57)]
-            double3 xformOp:translate = (0.20248, -0.00098, 0.61327)
-            float3 xformOp:scale = (0.39, 0.354, 0.00476)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
-        }
-
         def Xform "Vise"
         {
             double3 xformOp:translate = (-0.2, -0.045, 0.05)
@@ -178,6 +155,74 @@ def Xform "World"
                 double3 xformOp:translate = (0, 0, 0.1147)
                 uniform token[] xformOpOrder = ["xformOp:translate"]
             }
+        }
+    }
+
+    # World-aligned rig. Zero is parked open; -0.4 m is closed.
+    def Xform "CNCCover" (
+        prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+    )
+    {
+        double3 xformOp:translate = (-0.57, 0.10248, 1.02)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "Base" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            float physics:mass = 1
+        }
+
+        def Xform "Door" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            float physics:mass = 8
+
+            def Cube "FrontPanel" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.40, 0.50, 0.57)]
+                double3 xformOp:translate = (0.17559, 0, 0.33415)
+                float3 xformOp:scale = (0.005, 0.39, 0.563)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "TopPanel" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.40, 0.50, 0.57)]
+                # Trim the back edge to clear the simplified solid rear wall.
+                double3 xformOp:translate = (0.01249, 0, 0.61327)
+                float3 xformOp:scale = (0.33098, 0.39, 0.00476)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def PhysicsFixedJoint "Anchor"
+        {
+            rel physics:body1 = </World/CNCCover/Base>
+            point3f physics:localPos0 = (-0.57, 0.10248, 1.02)
+        }
+
+        def PhysicsPrismaticJoint "CoverSlide" (
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            rel physics:body0 = </World/CNCCover/Base>
+            rel physics:body1 = </World/CNCCover/Door>
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -0.4
+            float physics:upperLimit = 0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:stiffness = 2000
+            float drive:linear:physics:damping = 260
+            float drive:linear:physics:maxForce = 120
+            float drive:linear:physics:targetPosition = 0
         }
     }
 }
