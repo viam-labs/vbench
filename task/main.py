@@ -140,7 +140,14 @@ class OmtsTask(Generic, EasyResource):
             case Run(seed=seed):
                 return (await self.run(seed)).model_dump(by_alias=True)
             case Batch(seed=seed, n=n):
-                return {"scores": [(await self.run(seed)).model_dump(by_alias=True) for _ in range(n)]}
+                scores: list[Mapping[str, ValueTypes]] = []
+                for _ in range(n):
+                    try:
+                        score = await self.run(seed)
+                        scores.append(score.model_dump(by_alias=True))
+                    except Exception as exc:
+                        scores.append({"pass": False, "error": {"type": type(exc).__name__, "message": str(exc)}})
+                return {"scores": scores}
 
 
 if __name__ == "__main__":

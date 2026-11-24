@@ -32,6 +32,8 @@ The `awinter:omts-task:task` Generic component accepts `DoCommand` requests with
 | `run` | `seed` (default `0`) | One score after reset, trigger, and eval finish |
 | `batch` | `seed` (default `0`), `n` (default `1`) | `{"scores": [...]}` after `n` sequential runs with the same seed |
 
+`batch` keeps one `scores` entry per attempt, in order. If reset, trigger, or eval raises, that entry is `{"pass": false, "error": {"type": "RuntimeError", "message": "missed grasp"}}` (with the actual exception type and message), and the next attempt starts. Error entries omit `distance` and `settled` because no score was produced. Invalid requests and cancellation of the whole batch still propagate.
+
 Configure the module on a machine with Generic components named `sim-world` (Isaac Sim) and `pick` (a blocking `{"command":"pick"}` handler). `reset` only moves `raw_stock`; it does not reset the arm or cover. The seed determines the infeed X/Y offsets within ±50 mm.
 
 `eval` measures the billet center’s 3D distance to the vise target in meters. `pass` means the distance is below 38.1 mm; `settled` separately reports whether the sampled poses stayed within 1 mm and 1° of the initial sample over 100 ms.
