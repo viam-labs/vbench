@@ -159,5 +159,6 @@
       "frame": { "parent": "world", "translation": { "x": -525, "y": -263, "z": 1192.6 } },
       "attributes": { "geometries": [{ "type": "box", "label": "vise-right-jaw", "x": 20, "y": 10, "z": 15.8 }] }
     }
-  ]
+  ],
+  "description": "This is a benchmark machine tending workcell similar to the apache-licensed OMTS cell [here](https://github.com/intrinsic-ai/intrinsic-omts).\n\nTo run the benchmark:\n- add the fragment to a new robot\n- write a module that picks the workpiece and places it in the vise, and hot reload that to the robot. your model must be a generic component and its resource name must be `pick` (so the scorer knows how to find it). It must implement a `{\"command\": \"trigger\"}` DoCommand. For an example benchmark submission, see https://github.com/viam-labs/vbench/tree/main/example.\n- add the [omts-task](https://app.viam.com/module/awinter/omts-task) module (the scorer)\n- run a scoring pass by calling the `{\"command\": \"batch\", \"n\": 1}` DoCommand on the scorer"
 }
