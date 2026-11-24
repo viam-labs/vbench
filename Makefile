@@ -8,7 +8,3 @@ upload-omts-workcell: omts/workcell.usda omts/cnc-cover.urdf
 
 lint:
 	uvx ruff check
-
-module.tar.gz: main.py meta.json pyproject.toml run.sh uv.lock
-	rm -f $@
-	tar czf $@ $^
