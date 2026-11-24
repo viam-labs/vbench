@@ -8,3 +8,6 @@ dependencies = [
     "pydantic>=2.14.4",
     "viam-sdk>=0.85.2",
 ]
+
+[tool.ruff.lint]
+ignore = ["I001"]

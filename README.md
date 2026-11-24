@@ -19,3 +19,19 @@ This uploads an organization-scoped `archive` package named `omts-workcell`, not
 Upload archive `0.1.2`, apply the updated fragment, and restart the Isaac Sim module to load the new stage. The cover starts open. Call `MoveToJointPositions` on `cnc-cover` with `{"positions":{"values":[0]}}` to open or `{"positions":{"values":[-400]}}` to close. `GetJointPositions` reports travel in millimeters.
 
 Before moving the cover, park the UR5e outside the full door sweep and stop any robot motion. The home pose is not a verified standby pose. Direct joint commands do not collision-plan or interlock with the UR5e; wait for the cover motion to finish before planning the next arm move.
+
+## OMTS task module
+
+The `awinter:omts-task:task` Generic component accepts `DoCommand` requests with a `command` field. Unrecognized extra fields are ignored.
+
+| Command | Fields | Result |
+| --- | --- | --- |
+| `reset` | `seed` (default `0`) | `{}` |
+| `trigger` | None | `{}` |
+| `eval` | None | `{"pass": bool, "distance": float, "settled": bool}` |
+| `run` | `seed` (default `0`) | One score after reset, trigger, and eval finish |
+| `batch` | `seed` (default `0`), `n` (default `1`) | `{"scores": [...]}` after `n` sequential runs with the same seed |
+
+Configure the module on a machine with Generic components named `sim-world` (Isaac Sim) and `pick` (a blocking `{"command":"pick"}` handler). `reset` only moves `raw_stock`; it does not reset the arm or cover. The seed determines the infeed X/Y offsets within ±50 mm.
+
+`eval` measures the billet center’s 3D distance to the vise target in meters. `pass` means the distance is below 38.1 mm; `settled` separately reports whether the sampled poses stayed within 1 mm and 1° of the initial sample over 100 ms.
