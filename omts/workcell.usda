@@ -100,14 +100,15 @@ def Xform "World"
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
         }
 
+        # Fixed roof over the right bay; the vise bay is open above.
         def Cube "Top" (
             prepend apiSchemas = ["PhysicsCollisionAPI"]
         )
         {
             double size = 1
             color3f[] primvars:displayColor = [(0.30, 0.40, 0.48)]
-            double3 xformOp:translate = (0, 0, 0.6225)
-            float3 xformOp:scale = (0.91, 0.37, 0.015)
+            double3 xformOp:translate = (0.22248, -0.00456, 0.62223)
+            float3 xformOp:scale = (0.465, 0.36313, 0.00153)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
         }
 
@@ -119,6 +120,18 @@ def Xform "World"
             color3f[] primvars:displayColor = [(0.40, 0.50, 0.57)]
             double3 xformOp:translate = (0.20248, -0.17559, 0.33215)
             float3 xformOp:scale = (0.39, 0.005, 0.567)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        # Horizontal leg of the L-shaped door, shifted with the front panel.
+        def Cube "ParkedDoorTop" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.40, 0.50, 0.57)]
+            double3 xformOp:translate = (0.20248, -0.00098, 0.61327)
+            float3 xformOp:scale = (0.39, 0.354, 0.00476)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
         }
 

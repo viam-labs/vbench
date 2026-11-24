@@ -1,4 +1,4 @@
-OMTS_WORKCELL_VERSION ?= 0.1.0
+OMTS_WORKCELL_VERSION ?= 0.1.1
 
 .PHONY: upload-omts-workcell
 upload-omts-workcell: omts/workcell.usda
