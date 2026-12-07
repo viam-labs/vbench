@@ -1,0 +1,9 @@
+{
+  "title": "Industrial Manipulation",
+  "description": "Simulated single-arm manipulation tasks spanning machine tending, clutter picking, and connector assembly.",
+  "tasks": [
+    "machine-tending-pick",
+    "clutter-pick",
+    "connector-plug"
+  ]
+}

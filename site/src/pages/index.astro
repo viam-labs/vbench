@@ -1,18 +1,32 @@
 ---
-import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
+import { loadBenchmarkGraph } from '../lib/benchmarks';
 
-const tasks = (await getCollection('tasks')).sort((a, b) =>
+const { suites } = await loadBenchmarkGraph();
+const sortedSuites = [...suites].sort((a, b) =>
   a.data.title.localeCompare(b.data.title) || a.id.localeCompare(b.id),
 );
 ---
 
-<Layout title="Benchmark Tasks">
+<Layout title="Benchmark Suites">
   <p class="eyebrow">Viam Benchmarks</p>
-  <h1>Benchmark tasks</h1>
-  {tasks.length ? (
-    <ul>
-      {tasks.map(({ id, data }) => <li><a href={`/task/${encodeURIComponent(id)}`}>{data.title}</a></li>)}
+  <h1>Benchmark suites</h1>
+  {sortedSuites.length ? (
+    <ul class="suite-list">
+      {sortedSuites.map(({ id, data }) => (
+        <li>
+          <h2><a href={`/suite/${encodeURIComponent(id)}`}>{data.title}</a></h2>
+          <p>{data.description}</p>
+          <p class="muted">{data.tasks.length} {data.tasks.length === 1 ? 'task' : 'tasks'}</p>
+        </li>
+      ))}
     </ul>
-  ) : <p>No benchmark tasks configured.</p>}
+  ) : <p>No benchmark suites configured.</p>}
 </Layout>
+
+<style>
+  .suite-list { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 1.25rem; }
+  .suite-list li { padding: 1.25rem 1.5rem; border: 1px solid var(--line); background: #1b191d; }
+  .suite-list h2 { margin: 0 0 .4rem; font-size: 1.45rem; }
+  .suite-list p { margin: .35rem 0 0; max-width: 68ch; line-height: 1.55; }
+</style>

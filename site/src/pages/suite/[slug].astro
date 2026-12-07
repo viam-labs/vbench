@@ -1,0 +1,143 @@
+---
+import PolicyCell from '../../components/PolicyCell.astro';
+import Layout from '../../layouts/Layout.astro';
+import { loadBenchmarkGraph, shortTaskSummary, summarizeScores } from '../../lib/benchmarks';
+
+export async function getStaticPaths() {
+  const { suites, tasksById, entriesBySuite, scoresByKey } = await loadBenchmarkGraph();
+
+  return suites.map(suite => {
+    const suiteTasks = suite.data.tasks.map(id => tasksById.get(id)!);
+    const suiteEntries = entriesBySuite.get(suite.id) ?? [];
+
+    const rows = suiteEntries
+      .map(entry => {
+        let rateSum = 0;
+        let totalPasses = 0;
+        let totalAttempts = 0;
+        let tasksEvaluated = 0;
+        const perTask = suiteTasks.map(task => {
+          const batch = scoresByKey.get(`${entry.id}/${task.id}`);
+          if (!batch || !batch.scores.length) return null;
+          const summary = summarizeScores(batch.scores);
+          rateSum += summary.passRate;
+          totalPasses += summary.passes;
+          totalAttempts += summary.attempts;
+          tasksEvaluated++;
+          return { taskId: task.id, ...summary };
+        });
+        if (!tasksEvaluated) return null;
+        const meanPassRate = rateSum / suiteTasks.length;
+        return {
+          entryId: entry.id,
+          policy: entry.data.policy,
+          meanPassRate,
+          tasksEvaluated,
+          taskCount: suiteTasks.length,
+          totalPasses,
+          totalAttempts,
+          perTask,
+        };
+      })
+      .filter((row): row is NonNullable<typeof row> => row !== null)
+      .sort((a, b) =>
+        b.meanPassRate - a.meanPassRate
+        || b.tasksEvaluated - a.tasksEvaluated
+        || b.totalPasses * a.totalAttempts - a.totalPasses * b.totalAttempts
+        || a.entryId.localeCompare(b.entryId),
+      );
+
+    return {
+      params: { slug: suite.id },
+      props: { suite, suiteTasks, rows },
+    };
+  });
+}
+
+const { suite, suiteTasks, rows } = Astro.props;
+---
+
+<Layout title={suite.data.title}>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">&larr; All suites</a>
+  </nav>
+  <p class="eyebrow">Benchmark suite</p>
+  <h1>{suite.data.title}</h1>
+  <p class="lead">{suite.data.description}</p>
+
+  <section aria-labelledby="tasks-title">
+    <h2 id="tasks-title">Tasks</h2>
+    <ul class="task-cards">
+      {suiteTasks.map(task => (
+        <li>
+          <h3><a href={`/task/${encodeURIComponent(task.id)}`}>{task.data.title}</a></h3>
+          <p>{shortTaskSummary(task.data)}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section aria-labelledby="leaderboard-title">
+    <h2 id="leaderboard-title">Leaderboard</h2>
+    <div class="results">
+      <table aria-labelledby="leaderboard-title">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Policy</th>
+            <th scope="col">Mean pass rate</th>
+            <th scope="col">Tasks evaluated</th>
+            {suiteTasks.map(task => (
+              <th scope="col"><a href={`/task/${encodeURIComponent(task.id)}`}>{task.data.title}</a></th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length ? rows.map((row, index) => (
+            <tr>
+              <td>{index + 1}</td>
+              <th scope="row" class="policy-col"><PolicyCell policy={row.policy} /></th>
+              <td>{(100 * row.meanPassRate).toFixed(1)}%</td>
+              <td>{row.tasksEvaluated} / {row.taskCount}</td>
+              {row.perTask.map(cell => (
+                <td>
+                  {cell
+                    ? `${(100 * cell.passRate).toFixed(1)}% (${cell.passes}/${cell.attempts})`
+                    : <span class="muted">&mdash;</span>}
+                </td>
+              ))}
+            </tr>
+          )) : (
+            <tr>
+              <td colspan={4 + suiteTasks.length}>No benchmark results yet.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Ranked by mean pass rate across all {suiteTasks.length} {suiteTasks.length === 1 ? 'task' : 'tasks'} in the suite (unevaluated tasks count as 0%).</p>
+  </section>
+</Layout>
+
+<style>
+  .breadcrumb { margin-bottom: .75rem; font-size: .95rem; }
+  .lead { max-width: 68ch; line-height: 1.6; color: var(--muted); font-size: 1.05rem; margin-top: 0; }
+  section { margin-top: 2.5rem; }
+  .task-cards {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  .task-cards li { padding: 1.1rem 1.25rem; border: 1px solid var(--line); background: #1b191d; }
+  .task-cards h3 { margin: 0 0 .4rem; font-size: 1.15rem; font-family: 'Space Grotesk', 'Public Sans', system-ui, sans-serif; }
+  .task-cards p { margin: 0; color: var(--muted); line-height: 1.5; font-size: .95rem; }
+  .results { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  thead { background: #201e22; }
+  th, td { padding: .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  td { white-space: nowrap; }
+  .policy-col { font-weight: 500; line-height: 1.45; min-width: 16rem; }
+</style>

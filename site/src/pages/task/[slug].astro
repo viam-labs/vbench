@@ -1,52 +1,66 @@
 ---
-import { getCollection } from 'astro:content';
 import MarkdownIt from 'markdown-it';
+import PolicyCell from '../../components/PolicyCell.astro';
 import Layout from '../../layouts/Layout.astro';
+import { loadBenchmarkGraph, summarizeScores } from '../../lib/benchmarks';
 
 export async function getStaticPaths() {
-  const [tasks, scores] = await Promise.all([getCollection('tasks'), getCollection('scores')]);
-  for (const { id } of scores) {
-    if (!tasks.some(task => id.startsWith(`${task.id}/`))) {
-      throw new Error(`scores/${id}.json has no matching task configuration`);
-    }
-  }
-  return tasks.map(({ id, data: task }) => ({
-    params: { slug: id },
-    props: { task, batches: scores.filter(batch => batch.id.startsWith(`${id}/`)) },
-  }));
+  const { tasks, suiteByTask, entriesBySuite, scoresByKey } = await loadBenchmarkGraph();
+
+  return tasks.map(({ id: taskId, data: task }) => {
+    const suite = suiteByTask.get(taskId)!;
+    const suiteEntries = entriesBySuite.get(suite.id) ?? [];
+    const rows = suiteEntries
+      .map(entry => {
+        const batch = scoresByKey.get(`${entry.id}/${taskId}`);
+        if (!batch || !batch.scores.length) return null;
+        const total = summarizeScores(batch.scores);
+        return { entryId: entry.id, policy: entry.data.policy, ...total };
+      })
+      .filter((row): row is NonNullable<typeof row> => row !== null)
+      .sort((a, b) =>
+        b.passes * a.attempts - a.passes * b.attempts
+        || b.attempts - a.attempts
+        || a.entryId.localeCompare(b.entryId),
+      );
+
+    return {
+      params: { slug: taskId },
+      props: { task, suite, rows },
+    };
+  });
 }
 
-const { task, batches } = Astro.props;
+const { task, suite, rows } = Astro.props;
 const description = new MarkdownIt({ html: false }).render(task.description);
-const totals = new Map<string, { attempts: number; passes: number; errors: number }>();
-for (const { data: batch } of batches) {
-  if (!batch.scores.length) continue;
-  const row = totals.get(batch.module) ?? { attempts: 0, passes: 0, errors: 0 };
-  for (const score of batch.scores) {
-    row.attempts++;
-    if (score.error != null) row.errors++;
-    else if (score.pass) row.passes++;
-  }
-  totals.set(batch.module, row);
-}
-const rows = [...totals].sort(([urlA, a], [urlB, b]) =>
-  b.passes * a.attempts - a.passes * b.attempts || b.attempts - a.attempts || urlA.localeCompare(urlB),
-);
-
-function moduleLabel(url: string) {
-  return new URL(url).pathname.replace(/^\/module\//, '').replace(/^\/+|\/+$/g, '') || url;
-}
+const hasPreview = Boolean(task.preview_video || task.preview_image);
+const poster = task.preview_video?.poster ?? task.preview_image?.src;
 ---
 
 <Layout title={task.title}>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href={`/suite/${encodeURIComponent(suite.id)}`}>&larr; {suite.data.title}</a>
+  </nav>
   <p class="eyebrow">Task leaderboard</p>
   <h1>{task.title}</h1>
-  <div class:list={['task-intro', { 'with-preview': task.preview_image }]}>
+  <div class:list={['task-intro', { 'with-preview': hasPreview }]}>
     <div>
       <div class="description" set:html={description} />
       <a class="button" href={task.fragment_url}>View the task's fragment</a>
     </div>
-    {task.preview_image && (
+    {task.preview_video ? (
+      <video
+        class="preview"
+        src={task.preview_video.src}
+        poster={poster}
+        aria-label={task.preview_video.label ?? task.preview_image?.alt ?? `${task.title} preview`}
+        autoplay
+        loop
+        muted
+        playsinline
+        controls
+      />
+    ) : task.preview_image && (
       <img class="preview" src={task.preview_image.src} alt={task.preview_image.alt} />
     )}
   </div>
@@ -56,18 +70,19 @@ function moduleLabel(url: string) {
       <table aria-labelledby="results-title">
         <thead>
           <tr>
-            <th scope="col">Rank</th><th scope="col">Module</th>
-            <th scope="col">Pass rate</th><th scope="col">Passed / attempts</th><th scope="col">Errors</th>
+            <th scope="col">Rank</th><th scope="col">Policy</th>
+            <th scope="col">Pass rate</th><th scope="col">Passed / attempts</th>
           </tr>
         </thead>
         <tbody>
-          {rows.length ? rows.map(([url, total], index) => (
+          {rows.length ? rows.map((row, index) => (
             <tr>
-              <td>{index + 1}</td><th scope="row"><a href={url}>{moduleLabel(url)}</a></th>
-              <td>{(100 * total.passes / total.attempts).toFixed(1)}%</td>
-              <td>{total.passes} / {total.attempts}</td><td>{total.errors}</td>
+              <td>{index + 1}</td>
+              <th scope="row" class="policy-col"><PolicyCell policy={row.policy} /></th>
+              <td>{(100 * row.passes / row.attempts).toFixed(1)}%</td>
+              <td>{row.passes} / {row.attempts}</td>
             </tr>
-          )) : <tr><td colspan="5">No benchmark results yet.</td></tr>}
+          )) : <tr><td colspan="4">No benchmark results yet.</td></tr>}
         </tbody>
       </table>
     </div>
@@ -76,17 +91,19 @@ function moduleLabel(url: string) {
 </Layout>
 
 <style>
+  .breadcrumb { margin-bottom: .75rem; font-size: .95rem; }
   .description { max-width: 68ch; line-height: 1.6; }
   .task-intro { display: grid; gap: 1.5rem; align-items: start; }
-  .preview { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; }
+  .preview { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0d0c0e; }
   @media (min-width: 48rem) {
-    .task-intro.with-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); gap: 2rem; }
+    .task-intro.with-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 42%); gap: 2rem; }
     .preview { aspect-ratio: auto; height: auto; }
   }
   section { margin-top: 2.5rem; }
   .results { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   thead { background: #201e22; }
-  th, td { padding: .7rem; border-bottom: 1px solid var(--line); text-align: left; }
+  th, td { padding: .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
   td { white-space: nowrap; }
+  .policy-col { font-weight: 500; line-height: 1.45; }
 </style>

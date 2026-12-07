@@ -1,0 +1,15 @@
+{
+  "title": "Connector Assembly: Seat into receptacle",
+  "short_description": "Pick an upright connector workpiece and seat it into a precision board receptacle.",
+  "description": "Pick the connector workpiece from a randomized pickup position on the worktable and seat it upright into the taskboard receptacle cavity. The scorer verifies XY/Z seating alignment, upright orientation, and physical settlement.",
+  "preview_image": {
+    "src": "/previews/connector-plug.jpg",
+    "alt": "Preview rendering of connector assembly workcell"
+  },
+  "preview_video": {
+    "src": "/previews/connector-plug.mp4",
+    "poster": "/previews/connector-plug.jpg",
+    "label": "Connector assembly seating demonstration"
+  },
+  "fragment_url": "https://app.viam.com/fragment/69e6afd8-7625-4442-8c2f-df03faccdd3f"
+}

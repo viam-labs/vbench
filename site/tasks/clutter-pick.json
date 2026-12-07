@@ -1,0 +1,15 @@
+{
+  "title": "Clutter Pick: Target into KLT tray",
+  "short_description": "Pick a red target block from randomized YCB clutter and place it into a KLT bin.",
+  "description": "Pick the red target block surrounded by randomized YCB clutter objects (sugar box, soup can, and distractor blocks) and drop it inside the KLT storage tray. Each reset jitters the target and clutter poses; the scorer checks that the block settles inside the tray bounds.",
+  "preview_image": {
+    "src": "/previews/clutter-pick.jpg",
+    "alt": "Preview rendering of clutter pick workcell"
+  },
+  "preview_video": {
+    "src": "/previews/clutter-pick.mp4",
+    "poster": "/previews/clutter-pick.jpg",
+    "label": "Clutter pick into KLT tray demonstration"
+  },
+  "fragment_url": "https://app.viam.com/fragment/b167bd86-63d6-428c-ad46-e1933dad552e"
+}

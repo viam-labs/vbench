@@ -1,0 +1,34 @@
+{
+  "scores": [
+    {
+      "distance": 0.0025564513841607878,
+      "in_tray": true,
+      "pass": true,
+      "settled": true
+    },
+    {
+      "distance": 0.002063351361716367,
+      "in_tray": true,
+      "pass": true,
+      "settled": true
+    },
+    {
+      "distance": 0.0028878055184515376,
+      "in_tray": true,
+      "pass": true,
+      "settled": true
+    },
+    {
+      "distance": 0.002507322502696032,
+      "in_tray": true,
+      "pass": true,
+      "settled": true
+    },
+    {
+      "distance": 0.0023705194713112923,
+      "in_tray": true,
+      "pass": true,
+      "settled": true
+    }
+  ]
+}

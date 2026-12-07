@@ -1,5 +1,4 @@
 {
-  "module": "https://app.viam.com/module/awinter/omts-example",
   "scores": [
     {"pass": true, "settled": true, "distance": 0.001951173955578943},
     {"pass": true, "settled": true, "distance": 0.004767110143689539},
