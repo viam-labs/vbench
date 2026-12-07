@@ -26,8 +26,7 @@ export async function getStaticPaths() {
           tasksEvaluated++;
           return { taskId: task.id, ...summary };
         });
-        if (!tasksEvaluated) return null;
-        const meanPassRate = rateSum / suiteTasks.length;
+        const meanPassRate = tasksEvaluated ? rateSum / suiteTasks.length : null;
         return {
           entryId: entry.id,
           policy: entry.data.policy,
@@ -39,13 +38,17 @@ export async function getStaticPaths() {
           perTask,
         };
       })
-      .filter((row): row is NonNullable<typeof row> => row !== null)
-      .sort((a, b) =>
-        b.meanPassRate - a.meanPassRate
-        || b.tasksEvaluated - a.tasksEvaluated
-        || b.totalPasses * a.totalAttempts - a.totalPasses * b.totalAttempts
-        || a.entryId.localeCompare(b.entryId),
-      );
+      .sort((a, b) => {
+        if ((a.meanPassRate !== null) !== (b.meanPassRate !== null)) {
+          return a.meanPassRate !== null ? -1 : 1;
+        }
+        return (
+          (b.meanPassRate ?? 0) - (a.meanPassRate ?? 0)
+          || b.tasksEvaluated - a.tasksEvaluated
+          || b.totalPasses * a.totalAttempts - a.totalPasses * b.totalAttempts
+          || a.entryId.localeCompare(b.entryId)
+        );
+      });
 
     return {
       params: { slug: suite.id },
@@ -95,9 +98,9 @@ const { suite, suiteTasks, rows } = Astro.props;
         <tbody>
           {rows.length ? rows.map((row, index) => (
             <tr>
-              <td>{index + 1}</td>
+              <td>{row.meanPassRate !== null ? index + 1 : <span class="muted">&mdash;</span>}</td>
               <th scope="row" class="policy-col"><PolicyCell policy={row.policy} /></th>
-              <td>{(100 * row.meanPassRate).toFixed(1)}%</td>
+              <td>{row.meanPassRate !== null ? `${(100 * row.meanPassRate).toFixed(1)}%` : <span class="muted">&mdash;</span>}</td>
               <td>{row.tasksEvaluated} / {row.taskCount}</td>
               {row.perTask.map(cell => (
                 <td>

@@ -13,16 +13,21 @@ export async function getStaticPaths() {
     const rows = suiteEntries
       .map(entry => {
         const batch = scoresByKey.get(`${entry.id}/${taskId}`);
-        if (!batch || !batch.scores.length) return null;
+        if (!batch) return null;
         const total = summarizeScores(batch.scores);
         return { entryId: entry.id, policy: entry.data.policy, ...total };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null)
-      .sort((a, b) =>
-        b.passes * a.attempts - a.passes * b.attempts
-        || b.attempts - a.attempts
-        || a.entryId.localeCompare(b.entryId),
-      );
+      .sort((a, b) => {
+        if ((a.attempts > 0) !== (b.attempts > 0)) {
+          return a.attempts > 0 ? -1 : 1;
+        }
+        return (
+          b.passes * a.attempts - a.passes * b.attempts
+          || b.attempts - a.attempts
+          || a.entryId.localeCompare(b.entryId)
+        );
+      });
 
     return {
       params: { slug: taskId },
@@ -77,10 +82,10 @@ const poster = task.preview_video?.poster ?? task.preview_image?.src;
         <tbody>
           {rows.length ? rows.map((row, index) => (
             <tr>
-              <td>{index + 1}</td>
+              <td>{row.attempts ? index + 1 : <span class="muted">&mdash;</span>}</td>
               <th scope="row" class="policy-col"><PolicyCell policy={row.policy} /></th>
-              <td>{(100 * row.passes / row.attempts).toFixed(1)}%</td>
-              <td>{row.passes} / {row.attempts}</td>
+              <td>{row.attempts ? `${(100 * row.passes / row.attempts).toFixed(1)}%` : <span class="muted">&mdash;</span>}</td>
+              <td>{row.attempts ? `${row.passes} / ${row.attempts}` : <span class="muted">&mdash;</span>}</td>
             </tr>
           )) : <tr><td colspan="4">No benchmark results yet.</td></tr>}
         </tbody>
