@@ -72,10 +72,13 @@ CUP_FLARE = 0.007
 CUP_WALL = 0.003
 CUP_BASE = 0.009
 CUP_GRASP_Z = CUP_HEIGHT + 0.010
+# The wide jaws span 24.6–42.4 mm. Extend the tab radially outwards,
+# preserving its original inner edge 1 mm inside the rim for nesting.
+CUP_TAB_LENGTH = 0.030
 
 
 def cup_handle(index: int) -> Point:
-    return (CUP_RADII[index] + CUP_FLARE + 0.005, 0.0, CUP_GRASP_Z)
+    return (CUP_RADII[index] + CUP_FLARE - 0.001 + CUP_TAB_LENGTH / 2, 0.0, CUP_GRASP_Z)
 
 
 PROPS = {

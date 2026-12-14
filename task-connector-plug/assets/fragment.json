@@ -12,7 +12,7 @@
       "attributes": {
         "dome_light": true,
         "headless": true,
-        "physics_dt": 0.008333333333333333,
+        "physics_dt": 0.004166666666666667,
         "world_state_store": "",
         "usd_stage": "workcell.usda",
         "props": [

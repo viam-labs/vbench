@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 from geometry import (
-    BLOCK, CUP_BASE, CUP_BASE_XY, CUP_FLARE, CUP_GRASP_Z, CUP_HEIGHT, CUP_RADII, CUP_WALL, CUPS,
+    BLOCK, CUP_BASE, CUP_BASE_XY, CUP_FLARE, CUP_GRASP_Z, CUP_HEIGHT, CUP_RADII, CUP_TAB_LENGTH, CUP_WALL, CUPS,
     DRAWER, DRAWER_CLOSED, DRAWER_FLOOR, DRAWER_HANDLE, DRAWER_INNER, DRAWER_TRAVEL, PROPS,
     T_BLOCK, T_GOAL, T_RECTS, T_THICKNESS, Point, cup_handle,
 )
@@ -128,8 +128,8 @@ def cup_scene(out: Path) -> str:
     {color(rgb)}'''
             parts += declare("Mesh", f"wall{side:02}", mesh, COLLIDER + ', "PhysicsMeshCollisionAPI"')
         hx, _, _ = cup_handle(index)
-        parts += box("tab_stem", (hx - 0.004, 0, CUP_HEIGHT + 0.001), (0.012, 0.014, 0.005), rgb)
-        parts += box("grasp_tab", (hx, 0, CUP_GRASP_Z), (0.012, 0.014, 0.019), rgb)
+        parts += box("tab_stem", (radius + CUP_FLARE + 0.001, 0, CUP_HEIGHT + 0.001), (0.012, 0.014, 0.005), rgb)
+        parts += box("grasp_tab", (hx, 0, CUP_GRASP_Z), (CUP_TAB_LENGTH, 0.014, 0.019), rgb)
         asset(out / f"{name}.usda", "Cup", parts, mass=0.080 - 0.015 * index)
     return cylinder("stack_marker", (*CUP_BASE_XY, 0.00015), 0.051, 0.0002, (0.65, 0.67, 0.70), solid=False)
 
@@ -149,6 +149,9 @@ def prepare(task: str, destination: Path, isaac_exe: Path | None, obstacle_exe: 
     asset(stage, "World", floor + scene)
     world = next(c for c in config["components"] if c["name"] == "sim-world")
     world["attributes"].update(usd_stage=str(stage), props=props)
+    if task != "push-t":
+        # Resolve contact with the thin 2.2 mm effort-driven finger pads.
+        world["attributes"]["physics_dt"] = 1 / 240
     if "obstacle" in details:
         config["components"].append(details["obstacle"])
     for entry in config["components"]:

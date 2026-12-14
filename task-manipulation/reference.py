@@ -24,6 +24,9 @@ from geometry import (
 
 LINEAR = Constraints(linear_constraint=[LinearConstraint(line_tolerance_mm=2, orientation_tolerance_degs=3)])
 CLEARANCE = 0.10
+# rc4 Lite6 outer_tip: pad centre 12.05 mm beyond the finger joint,
+# not at the nominal end of the tool. Half the pad length is 7.375 mm.
+PAD_ABOVE_TCP = 0.0836 - (0.0543 + 0.01205)
 
 
 def task_name(config: ComponentConfig) -> str:
@@ -69,7 +72,11 @@ class ManipulationReference(Generic, EasyResource):
     async def move(self, stage: str, point: Point, *, linear: bool = False) -> None:
         x, y, z = (v * 1000 for v in point)
         destination = PoseInFrame(reference_frame="world", pose=ViamPose(x=x, y=y, z=z, o_z=-1))
-        if not await self.motion.move(self.gripper.name, destination, constraints=LINEAR if linear else None):
+        try:
+            moved = await self.motion.move(self.gripper.name, destination, constraints=LINEAR if linear else None)
+        except Exception as exc:
+            raise RuntimeError(f"{self.task}: {stage} at {point} failed: {exc}") from exc
+        if not moved:
             raise RuntimeError(f"{self.task}: cannot complete {stage}")
 
     async def pose(self, prop: str) -> Pose:
@@ -97,14 +104,16 @@ class ManipulationReference(Generic, EasyResource):
         tcp = (await self.motion.get_pose(self.gripper.name, "world")).pose
         offsets = tuple(a - b / 1000 for a, b in zip(lifted, (tcp.x, tcp.y, tcp.z), strict=True))
         release = cast(Point, tuple(a - b for a, b in zip(destination, offsets, strict=True)))
-        await self.move("align above destination", raised(release))
+        await self.move("align above destination", raised(release), linear=True)
         await self.move("lower prop", release, linear=True)
         await self.open()
         await self.move("retreat after release", raised(release), linear=True)
 
     async def slide_drawer(self, target_y: float) -> None:
         drawer = await self.pose(DRAWER)
-        handle = in_world(drawer, DRAWER_HANDLE)
+        # Keep the TCP above the 81 mm cabinet top. Even the distal 10 mm
+        # of the pads straddle the handle (top 104.5 mm) at this height.
+        handle = raised(in_world(drawer, DRAWER_HANDLE), -0.007)
         await self.grasp(handle)
         # Stop just shy of the hard joint stops; allow for measured handle motion.
         end = (handle[0], handle[1] + target_y - drawer.position[1], handle[2])
@@ -118,7 +127,9 @@ class ManipulationReference(Generic, EasyResource):
         await self.slide_drawer(DRAWER_CLOSED[1] + DRAWER_TRAVEL - 0.003)
         x, y, z = (await self.pose(DRAWER)).position
         bx, by, bz = (await self.pose(BLOCK)).position
-        await self.transfer(BLOCK, (bx, by, bz + 0.006), (x, y, z + DRAWER_FLOOR + DRAWER_BLOCK_SIZE / 2 + 0.002))
+        # Overlap the upper face while keeping the finger bases clear of it.
+        tcp = (bx, by, bz + 0.009 - PAD_ABOVE_TCP)
+        await self.transfer(BLOCK, tcp, (x, y, z + DRAWER_FLOOR + DRAWER_BLOCK_SIZE / 2 + 0.002))
         # Keep the placement visible to the task's independent pose watcher before closing.
         await asyncio.sleep(0.20)
         await self.slide_drawer(DRAWER_CLOSED[1] + 0.002)
@@ -127,7 +138,9 @@ class ManipulationReference(Generic, EasyResource):
         for index in range(1, len(CUPS)):
             upper = await self.pose(CUPS[index])
             x, y, z = (await self.pose(CUPS[index - 1])).position
-            await self.transfer(CUPS[index], in_world(upper, cup_handle(index)), (x, y, z + CUP_BASE + 0.001))
+            # Keep the inside pad above the flared rim and tab stem.
+            tcp = raised(in_world(upper, cup_handle(index)), 0.004 - PAD_ABOVE_TCP)
+            await self.transfer(CUPS[index], tcp, (x, y, z + CUP_BASE + 0.001))
 
     async def push_t(self) -> None:
         # Use the closed fingers as a pusher. Read back the T after each contact,
@@ -140,12 +153,11 @@ class ManipulationReference(Generic, EasyResource):
                 return
             if not pose.upright:
                 raise RuntimeError("T block tipped during push")
-            approach, contact, end = choose_push(pose)
-            await self.move("approach push", raised(approach))
+            approach, end = choose_push(pose)
+            await self.move("approach push", raised(approach, 0.04))
             await self.move("descend beside T", approach, linear=True)
-            await self.move("touch T", contact, linear=True)
             await self.move("push T", end, linear=True)
-            await self.move("retreat from T", raised(end), linear=True)
+            await self.move("retreat from T", raised(end, 0.04), linear=True)
             await asyncio.sleep(0.12)
 
     async def do_command(self, command: Mapping[str, ValueTypes], *, timeout: float | None = None,
@@ -157,9 +169,9 @@ class ManipulationReference(Generic, EasyResource):
         return {}
 
 
-def choose_push(pose: Pose) -> tuple[Point, Point, Point]:
-    # (surface point XY, inward normal XY); avoid interior T corners and keep
-    # multiple contacts per direction so the policy can impart either torque sign.
+def choose_push(pose: Pose) -> tuple[Point, Point]:
+    # (surface point XY, inward normal XY). Use short strokes: a long
+    # push lets the T rotate out from under the pusher.
     contacts = (
         (-0.033, 0.049, 0, -1), (0, 0.049, 0, -1), (0.033, 0.049, 0, -1),
         (0, -0.049, 0, 1), (-0.055, 0.038, 1, 0), (0.055, 0.038, -1, 0),
@@ -168,20 +180,24 @@ def choose_push(pose: Pose) -> tuple[Point, Point, Point]:
     )
     px, py, pz = pose.position
     c, s = math.cos(pose.yaw), math.sin(pose.yaw)
-
-    def objective(candidate: Pose) -> float:
-        return math.dist(candidate.position[:2], T_GOAL.position[:2]) + 0.045 * abs(wrap(candidate.yaw - T_GOAL.yaw))
-
+    height = T_THICKNESS / 4 - pz
     best = None
     for x, y, dx, dy in contacts:
-        world_dx, world_dy = c * dx - s * dy, s * dx + c * dy
-        moment = x * dy - (y - 0.015) * dx  # Approximate center of friction of the T.
-        for travel in (0.005, 0.012, 0.024, 0.039):
-            prediction = yaw_pose((px + travel * world_dx, py + travel * world_dy, pz), pose.yaw + 270 * travel * moment)
-            cost = objective(prediction)
+        wx, wy = c * dx - s * dy, s * dx + c * dy
+        moment = x * dy - (y - 0.015) * dx
+        # Closed wide fingers span +/-14.5 mm in Y, +/-5 mm in X.
+        radius = 0.005 * abs(wx) + 0.0145 * abs(wy)
+        approach = in_world(pose, (x - (radius + 0.009) * dx, y - (radius + 0.009) * dy, height))
+        for travel in (0.003, 0.006, 0.012, 0.024, 0.039):
+            end = in_world(pose, (x + (travel - radius) * dx, y + (travel - radius) * dy, height))
+            # Downward wrist: 83.6 mm tool + 61.5 mm wrist, shoulder at
+            # 243.3 mm. Leave margin inside the 200 + hypot(87,227.6) mm reach.
+            if any(math.hypot(a, b, z - 0.0982) > 0.425 for a, b, z in (approach, end)):
+                continue
+            prediction = yaw_pose((px + travel * wx, py + travel * wy, pz), pose.yaw + 270 * travel * moment)
+            cost = math.dist(prediction.position[:2], T_GOAL.position[:2]) + 0.045 * abs(wrap(prediction.yaw - T_GOAL.yaw))
             if best is None or cost < best[0]:
-                best = cost, x, y, dx, dy, travel
-    assert best is not None
-    _, x, y, dx, dy, travel = best
-    height = T_THICKNESS * 0.62 - pz
-    return tuple(in_world(pose, (x + d * dx, y + d * dy, height)) for d in (-0.035, -0.010, travel - 0.010))
+                best = cost, approach, end
+    if best is None:
+        raise RuntimeError(f"no reachable push at {pose}")
+    return best[1], best[2]

@@ -126,6 +126,9 @@ def wrap(path: Path, source: Path, kind: str) -> None:
         collider.SetMetadata("apiSchemas", Sdf.TokenListOp.CreateExplicit(["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]))
         UsdPhysics.MeshCollisionAPI(collider).CreateApproximationAttr("none")
         collide(collider)
+        # Use a sub-clearance speculative contact envelope at the keyed fit.
+        # The cavity and the leading shoulder have only 0.114 mm side clearance.
+        collider.GetAttribute("physxCollision:contactOffset").Set(0.00005)
     else:
         # CPU PhysX cannot use the authored dynamic SDF plug. Keep the exact
         # NIST visual and 50 g rigid body, and approximate its contact surfaces
@@ -148,6 +151,8 @@ def wrap(path: Path, source: Path, kind: str) -> None:
                   for name, (lo, hi) in parts.items()]
         shapes.extend((clip(stage), taper(stage)))
         for shape in shapes:
+            if shape.GetName() not in ("StrainRelief", "Taper"):
+                shape.GetAttribute("physxCollision:contactOffset").Set(0.00005)
             UsdShade.MaterialBindingAPI.Apply(shape).Bind(material, materialPurpose="physics")
     stage.GetRootLayer().Save()
 
