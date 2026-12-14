@@ -6,7 +6,8 @@ POC of our benchmark runner + publish flows.
 
 - `./omts`, `./task`, `./example`: machine tending workcell fragment, scorer module, and reference implementation
 - `./task-clutter-pick`: clutter-pick benchmark (`assets/fragment.json`, `task/`, `reference/`)
-- `./task-connector-plug`: connector-assembly benchmark (`assets/fragment.json`, `task/`, `reference/`)
+- `./task-connector-plug`: [NIST RJ45 connector assembly](task-connector-plug/README.md) (`assets/fragment.json`, `task/`, `reference/`)
+- `./task-manipulation`: drawer loading, Push-T, and cup stacking (local scene generator, shared scorer and reference module)
 - `./site`: Astro static site generator (`suites/`, `tasks/`, `scores/{suite}/{entry}/`)
 
 ## Tasks & Suites
@@ -18,11 +19,63 @@ POC of our benchmark runner + publish flows.
 
 ### Run a benchmark
 
-1. create a robot and add the task's fragment (e.g. [machine-tending-workcell](https://app.viam.com/fragment/bde2370f-9f82-458a-9cb6-4b281eae8117), [vbench-clutter-pick](https://app.viam.com/fragment/b167bd86-63d6-428c-ad46-e1933dad552e), or [vbench-connector-plug](https://app.viam.com/fragment/69e6afd8-7625-4442-8c2f-df03faccdd3f))
+1. create a robot and add the task's fragment (e.g. [machine-tending-workcell](https://app.viam.com/fragment/bde2370f-9f82-458a-9cb6-4b281eae8117) or [vbench-clutter-pick](https://app.viam.com/fragment/b167bd86-63d6-428c-ad46-e1933dad552e)), or start the [local RJ45 workcell](task-connector-plug/README.md)
 2. create or hot-reload a submission module implementing a `{"command": "pick"}` DoCommand on a generic component named `pick`
 3. add the task's scorer module as a generic component named `task`
 4. call `{"command": "batch", "n": 5}` on `task` to run and score your submission
    - pass an optional `"capture"` object (`{"command": "batch", "n": 5, "capture": {"output_dir": "runs/episodes", "upload": {"dataset_id": "..."}}}`) to record synchronized MP4 episode videos via `viam-labs:isaac-sim:world`
+
+### Run drawer loading, Push-T, or cup stacking locally
+
+These workcells are repository configurations, not hosted Viam fragments. On a local
+Isaac Sim-capable machine, install `viam-server`, `uv`, the Isaac Sim module
+(`0.0.7-rc4`), and `viam:obstacle-pack`. From the repository root, generate one
+machine config at a time and start `viam-server` against it:
+
+```sh
+# Alternatives: push-t, stacking-cups
+TASK=drawer-open-place-close
+SCENE=$(mktemp -d)
+python3 task-manipulation/prepare.py "$TASK" "$SCENE" \
+  --isaac-exe /absolute/path/to/isaac-module-entrypoint \
+  --obstacle-exe /absolute/path/to/obstacle-pack-entrypoint
+viam-server -config "$SCENE/machine.json"
+```
+
+`prepare.py` combines `scenes/workcell.json` and `scenes/<task>.json`, writes
+`workcell.usda` and its rigid prop assets, and writes absolute asset paths into
+`machine.json`. Keep those files in place and readable by the local simulator.
+The config includes `task` (scorer) and `pick` (reference policy), both set to the
+selected task. To score your own policy, replace the `pick` resource (keep its
+name, Generic API, and `{"command": "pick"}` interface); leave `task` unchanged.
+
+With the server listening on loopback, run one tiny batch from another shell:
+
+```sh
+cd task-manipulation
+uv run --locked python - <<'PY'
+import asyncio
+from viam.components.generic import Generic
+from viam.robot.client import RobotClient
+from viam.rpc.dial import DialOptions
+
+async def main():
+    options = RobotClient.Options(dial_options=DialOptions(insecure=True))
+    robot = await RobotClient.at_address('127.0.0.1:8080', options)
+    try:
+        task = Generic.from_robot(robot, 'task')
+        print(await task.do_command({'command': 'batch', 'seed': 0, 'n': 1}, timeout=300))
+    finally:
+        await robot.close()
+
+asyncio.run(main())
+PY
+```
+
+`run` executes one seed. For manual control, call `reset` before moving the
+objects and `eval` when done. Hold the drawer open long enough for the scorer
+to observe it before and after placement, then close it. Add `"capture": {"output_dir": "/absolute/local/path"}`
+to `run` or `batch` to record locally. No cloud upload is configured for these tasks.
 
 ### Add a benchmark entry to the static site
 

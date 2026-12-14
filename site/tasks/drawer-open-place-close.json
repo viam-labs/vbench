@@ -1,0 +1,10 @@
+{
+  "title": "Drawer: Open, load, and close",
+  "short_description": "Open a sliding drawer, place a block inside, and close the drawer.",
+  "description": "Pull the drawer open, place the red block inside while it is open, then close it. The scorer requires the open and load steps in order, followed by a closed drawer with the block inside and both objects settled.",
+  "preview_image": {
+    "src": "/previews/drawer-open-place-close.svg",
+    "alt": "Workcell schematic showing a pull-out drawer, its handle, and a red block"
+  },
+  "fragment_url": "https://github.com/viam-labs/vbench/blob/main/task-manipulation/scenes/drawer-open-place-close.json"
+}

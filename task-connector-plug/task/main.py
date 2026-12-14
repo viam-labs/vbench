@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import math
-import random
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Self, cast
 
 from viam.components.component_base import ValueTypes
@@ -15,40 +14,9 @@ from viam.proto.common import ResourceName
 from viam.resource.base import ResourceBase
 from viam.resource.easy_resource import EasyResource
 
-# Meters in world coordinates.
-WORKPIECE_SPAWN_CENTER = (0.300, 0.120, 0.028)
-WORKPIECE_JITTER_XY = 0.030
+from rj45 import PLUG, SETTLE_SECONDS, SOCKET, PropPose, Seating, seated_pose, seating, spawn
 
-# Receptacle cavity at (0.320, -0.140), floor z=0.020, wall top z=0.050.
-# Seated 30x30x56mm workpiece center rests at z = 0.020 + 0.028 = 0.048.
-RECEPTACLE_TARGET = (0.320, -0.140, 0.048)
-XY_TOLERANCE = 0.008
-Z_TOLERANCE = 0.008
-
-SETTLE_INTERVAL = 0.025
-SETTLE_SAMPLES = 4
-SETTLE_POSITION = 0.002
-SETTLE_ROTATION = 2 * math.sin(math.radians(2) / 4)
-
-
-@dataclass(frozen=True)
-class PropPose:
-    position: tuple[float, float, float]
-    orientation_wxyz: tuple[float, float, float, float]
-
-    @classmethod
-    def from_result(cls, result: Mapping[str, Any]) -> PropPose:
-        pose = cast(Mapping[str, Any], result["pose"])
-        pos = tuple(float(v) for v in pose["position"])
-        ori = tuple(float(v) for v in pose["orientation_wxyz"])
-        return cls((pos[0], pos[1], pos[2]), (ori[0], ori[1], ori[2], ori[3]))
-
-    def near(self, other: PropPose) -> bool:
-        rotation = min(
-            math.dist(self.orientation_wxyz, other.orientation_wxyz),
-            math.dist(self.orientation_wxyz, [-v for v in other.orientation_wxyz]),
-        )
-        return math.dist(self.position, other.position) <= SETTLE_POSITION and rotation <= SETTLE_ROTATION
+SAMPLE_INTERVAL = 0.04
 
 
 @dataclass(frozen=True)
@@ -57,6 +25,7 @@ class Score:
     distance: float
     seated: bool
     settled: bool
+    fit: Seating
     capture: Mapping[str, ValueTypes] | None = None
 
     def to_dict(self) -> dict[str, ValueTypes]:
@@ -65,6 +34,10 @@ class Score:
             "distance": self.distance,
             "seated": self.seated,
             "settled": self.settled,
+            "lateral_error_m": self.fit.lateral_error_m,
+            "insertion_depth_m": self.fit.insertion_depth_m,
+            "depth_error_m": self.fit.depth_error_m,
+            "angular_error_deg": self.fit.angular_error_deg,
         }
         if self.capture is not None:
             out["capture"] = self.capture
@@ -89,42 +62,55 @@ class ConnectorPlugTask(Generic, EasyResource):
         self.pick = cast(Generic, dependencies[Generic.get_resource_name("pick")])
 
     async def reset(self, seed: int) -> PropPose:
-        rng = random.Random(seed)
-        dx = rng.uniform(-WORKPIECE_JITTER_XY, WORKPIECE_JITTER_XY)
-        dy = rng.uniform(-WORKPIECE_JITTER_XY, WORKPIECE_JITTER_XY)
-        pos = (WORKPIECE_SPAWN_CENTER[0] + dx, WORKPIECE_SPAWN_CENTER[1] + dy, WORKPIECE_SPAWN_CENTER[2])
-        ori = (1.0, 0.0, 0.0, 0.0)
+        # rc4 registers USD props as Xforms, not DynamicCuboids. Reset the
+        # physics timeline to clear old rigid-body velocities before teleporting.
+        await self.world.do_command({"command": "reset"})
+        target = spawn(seed)
         await self.world.do_command({
             "command": "set_prop_pose",
-            "prop": "connector_workpiece",
-            "position": list(pos),
-            "orientation_wxyz": list(ori),
+            "prop": PLUG,
+            "position": list(target.position),
+            "orientation_wxyz": list(target.orientation_wxyz),
         })
-        await asyncio.sleep(0.15)
-        return PropPose(position=pos, orientation_wxyz=ori)
+        await asyncio.sleep(0.25)
+        placed = await self._pose(PLUG)
+        if not target.near(placed):
+            raise RuntimeError("RJ45 reset did not leave the plug upright at its seeded loading position")
+        return placed
 
     async def trigger(self) -> None:
         await self.pick.do_command({"command": "pick"})
 
-    async def _workpiece_pose(self) -> PropPose:
-        result = await self.world.do_command({"command": "get_prop_pose", "prop": "connector_workpiece"})
+    async def _pose(self, prop: str) -> PropPose:
+        result = await self.world.do_command({"command": "get_prop_pose", "prop": prop})
         return PropPose.from_result(result)
 
+    async def _sim_time(self) -> float:
+        status = await self.world.do_command({"command": "status"})
+        if not status.get("playing"):
+            raise RuntimeError("Cannot measure RJ45 stability while physics is not running")
+        return float(cast(Any, status["sim_time"]))
+
     async def eval(self) -> Score:
-        first = current = await self._workpiece_pose()
-        settled = True
-        for _ in range(SETTLE_SAMPLES):
-            await asyncio.sleep(SETTLE_INTERVAL)
-            current = await self._workpiece_pose()
-            settled = settled and first.near(current)
-        x, y, z = current.position
-        xy_err = math.hypot(x - RECEPTACLE_TARGET[0], y - RECEPTACLE_TARGET[1])
-        z_err = abs(z - RECEPTACLE_TARGET[2])
-        distance = math.dist(current.position, RECEPTACLE_TARGET)
-        w, _, _, qz = current.orientation_wxyz
-        upright = (w * w + qz * qz) >= 0.96
-        seated = xy_err <= XY_TOLERANCE and z_err <= Z_TOLERANCE and upright
-        return Score(passed=seated and settled, distance=distance, seated=seated, settled=settled)
+        socket = await self._pose(SOCKET)
+        first = current = await self._pose(PLUG)
+        start = await self._sim_time()
+        fit = seating(first, socket)
+        seated_throughout, settled = fit.seated, True
+        # Time in PhysX, not wall time: a slow or paused simulator must not
+        # pass on a single repeated transform.
+        async with asyncio.timeout(10):
+            while True:
+                await asyncio.sleep(SAMPLE_INTERVAL)
+                now = await self._sim_time()
+                current = await self._pose(PLUG)
+                fit = seating(current, socket)
+                settled = settled and first.near(current)
+                seated_throughout = seated_throughout and fit.seated
+                if now - start >= SETTLE_SECONDS:
+                    break
+        distance = math.dist(current.position, seated_pose(socket).position)
+        return Score(fit.seated and seated_throughout and settled, distance, fit.seated, settled, fit)
 
     async def _start_capture(
         self, capture: Mapping[str, Any], episode_id: str, seed: int, target: PropPose
@@ -134,14 +120,14 @@ class ConnectorPlugTask(Generic, EasyResource):
             "output_dir": str(capture.get("output_dir", "runs/episodes")),
             "episode_id": episode_id,
             "seed": seed,
-            "task": str(capture.get("task", "Seat the connector workpiece into the board receptacle")),
+            "task": str(capture.get("task", "Seat the NIST RJ45 plug in its matching socket")),
             "arm": str(capture.get("arm", "arm")),
             "gripper": str(capture.get("gripper", "gripper")),
             "fixed_camera": str(capture.get("fixed_camera", "scene-cam")),
             "fixed_camera_2": str(capture.get("fixed_camera_2", "")),
             "wrist_camera": str(capture.get("wrist_camera", "wrist-cam")),
             "target": {
-                "prop_name": "connector_workpiece",
+                "prop_name": PLUG,
                 "position_m": list(target.position),
                 "rotation_wxyz": list(target.orientation_wxyz),
             },
@@ -174,13 +160,7 @@ class ConnectorPlugTask(Generic, EasyResource):
             raise
         finally:
             capture_result = await self._stop_capture(capture, outcome)
-        return Score(
-            passed=score.passed,
-            distance=score.distance,
-            seated=score.seated,
-            settled=score.settled,
-            capture=capture_result,
-        )
+        return replace(score, capture=capture_result)
 
     async def do_command(
         self, command: Mapping[str, ValueTypes], *, timeout: float | None = None, **kwargs: Any

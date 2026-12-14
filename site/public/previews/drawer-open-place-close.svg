@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" role="img" aria-labelledby="title">
+  <title id="title">Workcell schematic: a sliding drawer and red block</title>
+  <rect width="720" height="405" fill="#151d29"/>
+  <path d="M50 289 303 153 674 247 422 379Z" fill="#263346" stroke="#3a4c65" stroke-width="2"/>
+  <path d="M140 200 270 127 441 169 312 242 140 200Z" fill="#5e7890"/>
+  <path d="M140 200 312 242 312 291 140 250Z" fill="#384c62"/>
+  <path d="M312 242 441 169 441 217 312 291Z" fill="#223449"/>
+  <path d="M242 275 364 207 516 245 394 312Z" fill="#899eac" stroke="#bccbd4" stroke-width="3"/>
+  <path d="M270 266 365 214 487 245 391 297Z" fill="#445b70" stroke="#afc0cb" stroke-width="2"/>
+  <path d="M242 275 394 312 394 336 242 298Z" fill="#51687f"/>
+  <path d="M394 312 516 245 516 269 394 336Z" fill="#667f93"/>
+  <path d="M451 301 463 294 482 299 470 307 470 321 451 317Z" fill="#eeb84f"/>
+  <path d="M577 234 607 217 638 225 608 242Z" fill="#fb7976"/>
+  <path d="M577 234 608 242 608 266 577 258Z" fill="#c83d52"/>
+  <path d="M608 242 638 225 638 250 608 266Z" fill="#9d2d45"/>
+  <path d="M555 200q-39-45-107 2m0 0 20 0m-20 0 5-17" fill="none" stroke="#e7d59d" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#ebf2f9" font-family="system-ui,sans-serif">
+    <text x="42" y="48" font-size="30" font-weight="700">Open, load, and close</text>
+    <text x="42" y="76" font-size="15" fill="#adbed0">WORKCELL SCHEMATIC</text>
+  </g>
+</svg>

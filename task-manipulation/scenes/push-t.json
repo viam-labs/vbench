@@ -1,0 +1,5 @@
+{
+  "props": [
+    {"name": "t_block", "type": "usd", "usd_path": "t_block.usda", "position": [0.31, 0.105, 0.012]}
+  ]
+}

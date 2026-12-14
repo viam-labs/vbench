@@ -1,0 +1,19 @@
+{
+  "props": [
+    {"name": "drawer_tray", "type": "usd", "usd_path": "drawer_tray.usda", "position": [0.32, -0.10, 0.025]},
+    {
+      "name": "drawer_block", "type": "cube", "position": [0.26, 0.195, 0.013],
+      "size": 0.026, "mass": 0.035, "color": [0.89, 0.22, 0.26], "static_friction": 1.2, "dynamic_friction": 1.2
+    }
+  ],
+  "obstacle": {
+    "name": "cabinet-obstacle", "api": "rdk:component:generic", "model": "viam:obstacle-pack:obstacle",
+    "frame": {"parent": "world", "translation": {"x": 320, "y": -100, "z": 0}},
+    "attributes": {"geometries": [
+      {"label": "top", "type": "box", "x": 153, "y": 123, "z": 12, "translation": {"z": 75}},
+      {"label": "left", "type": "box", "x": 15, "y": 123, "z": 70, "translation": {"x": -69, "z": 35}},
+      {"label": "right", "type": "box", "x": 15, "y": 123, "z": 70, "translation": {"x": 69, "z": 35}},
+      {"label": "back", "type": "box", "x": 139, "y": 10, "z": 64, "translation": {"y": -66, "z": 32}}
+    ]}
+  }
+}

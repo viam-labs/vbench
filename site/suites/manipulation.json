@@ -1,9 +1,12 @@
 {
   "title": "Industrial Manipulation",
-  "description": "Simulated single-arm manipulation tasks spanning machine tending, clutter picking, and connector assembly.",
+  "description": "Simulated single-arm manipulation tasks spanning machine tending, clutter picking, connector assembly, drawer loading, planar pushing, and cup stacking.",
   "tasks": [
     "machine-tending-pick",
     "clutter-pick",
-    "connector-plug"
+    "connector-plug",
+    "drawer-open-place-close",
+    "push-t",
+    "stacking-cups"
   ]
 }

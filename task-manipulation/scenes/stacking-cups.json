@@ -1,0 +1,7 @@
+{
+  "props": [
+    {"name": "cup_large", "type": "usd", "usd_path": "cup_large.usda", "position": [0.32, -0.115, 0]},
+    {"name": "cup_medium", "type": "usd", "usd_path": "cup_medium.usda", "position": [0.235, 0.06, 0], "orientation_wxyz": [0.707106781, 0, 0, 0.707106781]},
+    {"name": "cup_small", "type": "usd", "usd_path": "cup_small.usda", "position": [0.377, 0.145, 0], "orientation_wxyz": [0.707106781, 0, 0, -0.707106781]}
+  ]
+}

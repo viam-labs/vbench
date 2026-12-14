@@ -1,0 +1,51 @@
+{
+  "network": {"bind_address": "127.0.0.1:8080"},
+  "modules": [
+    {"name": "viam-labs_isaac-sim", "type": "registry", "module_id": "viam-labs:isaac-sim", "version": "0.0.7-rc4"},
+    {"name": "viam_obstacle-pack", "type": "registry", "module_id": "viam:obstacle-pack", "version": "latest"}
+  ],
+  "components": [
+    {
+      "name": "sim-world", "api": "rdk:component:generic", "model": "viam-labs:isaac-sim:world",
+      "attributes": {"headless": true, "livestream": false, "dome_light": true, "world_state_store": ""}
+    },
+    {
+      "name": "arm", "api": "rdk:component:arm", "model": "viam-labs:isaac-sim:arm",
+      "frame": {"parent": "world", "translation": {"x": 0, "y": 0, "z": 0}},
+      "attributes": {
+        "asset": "lite6", "world": "sim-world", "prim_path": "/World/arm",
+        "end_effector_prim": "/World/arm/gripper/uflite_gripper_link",
+        "initial_joint_positions_deg": [0, 0, 90, 0, 90, 0], "max_joint_deg_s": 45, "max_joint_deg_s2": 90
+      }
+    },
+    {
+      "name": "gripper", "api": "rdk:component:gripper", "model": "viam-labs:isaac-sim:gripper",
+      "frame": {"parent": "arm", "translation": {"x": 0, "y": 0, "z": 83.6}},
+      "attributes": {
+        "arm": "arm", "world": "sim-world", "asset": "lite6_gripper", "jaw_layout": "wide",
+        "drive_damping": 7, "drive_stiffness": 600, "sensorless": false
+      }
+    },
+    {
+      "name": "scene-cam", "api": "rdk:component:camera", "model": "viam-labs:isaac-sim:camera",
+      "frame": {"parent": "world", "translation": {"x": 650, "y": 540, "z": 590}},
+      "attributes": {"world": "sim-world", "target": [0.32, 0.02, 0.035], "width": 1280, "height": 720}
+    },
+    {
+      "name": "wrist-cam", "api": "rdk:component:camera", "model": "viam-labs:isaac-sim:camera",
+      "depends_on": ["arm"],
+      "attributes": {
+        "world": "sim-world", "parent_prim": "/World/arm/gripper/uflite_gripper_link",
+        "local_position": [0.04, 0, 0.04], "local_orientation_rpy_deg": [180, -30, 0],
+        "near_clip_m": 0.01, "width": 640, "height": 480
+      }
+    },
+    {
+      "name": "floor-obstacle", "api": "rdk:component:generic", "model": "viam:obstacle-pack:obstacle",
+      "frame": {"parent": "world", "translation": {"x": 200, "y": 0, "z": -25}},
+      "attributes": {"geometries": [{"label": "bench", "type": "box", "x": 1200, "y": 1200, "z": 50}]}
+    },
+    {"name": "pick", "api": "rdk:component:generic", "model": "awinter:manipulation-tasks:pick"},
+    {"name": "task", "api": "rdk:component:generic", "model": "awinter:manipulation-tasks:task"}
+  ]
+}

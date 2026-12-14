@@ -9,4 +9,6 @@ if ! command -v uv >& /dev/null; then
 	curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
 
+# In the repository the scorer and oracle share geometry; archives bundle it here.
+export PYTHONPATH="$PWD/../task${PYTHONPATH:+:$PYTHONPATH}"
 exec uv run main.py "$@"
