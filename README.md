@@ -27,8 +27,9 @@ POC of our benchmark runner + publish flows.
 
 ### Run drawer loading, Push-T, or cup stacking locally
 
-These workcells are repository configurations, not hosted Viam fragments. On a local
-Isaac Sim-capable machine, install `viam-server`, `uv`, the Isaac Sim module
+The benchmark task pages link to the private hosted workcells for members of
+Abe's Org. To run from this repository on a local Isaac Sim-capable machine,
+install `viam-server`, `uv`, the Isaac Sim module
 (`0.0.7-rc4`), and `viam:obstacle-pack`. From the repository root, generate one
 machine config at a time and start `viam-server` against it:
 
@@ -42,11 +43,9 @@ python3 task-manipulation/prepare.py "$TASK" "$SCENE" \
 viam-server -config "$SCENE/machine.json"
 ```
 
-For cup stacking, use a dedicated local copy of the `0.0.7-rc4` Isaac Sim module
-with [`isaac-sim-rc4-cup-pads.patch`](task-manipulation/isaac-sim-rc4-cup-pads.patch)
-applied from its source root (`git apply /absolute/path/to/isaac-sim-rc4-cup-pads.patch`).
-Pass that copy's entrypoint as `--isaac-exe`. The patch sets friction to 3.0 on
-only the outer jaw pads; use the unmodified module for the other workcells.
+Use the stock `0.0.7-rc4` Isaac Sim module for all three workcells. For
+`stacking-cups` only, the generated config sets static and dynamic gripper
+friction to `3.0`; drawer loading and Push-T keep their defaults.
 
 `prepare.py` combines `scenes/workcell.json` and `scenes/<task>.json`, writes
 `workcell.usda` and its rigid prop assets, and writes absolute asset paths into

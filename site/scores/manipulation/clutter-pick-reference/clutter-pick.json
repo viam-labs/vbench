@@ -1,0 +1,38 @@
+{
+  "provenance": {
+    "seeds": [
+      0
+    ],
+    "fragment_id": "c26864e5-1022-470f-9141-ec1114a6429f",
+    "fragment_config_sha256": "b3072eff2e3aa9fc87bb7e631bacf1c9c9ec03ff7fb9d462c04de74741271488",
+    "scorer": "awinter:clutter-pick-task",
+    "runner": "awinter:clutter-pick-reference",
+    "modules": [
+      {
+        "id": "viam-labs:isaac-sim",
+        "version": "0.0.7-rc4"
+      },
+      {
+        "id": "viam:obstacle-pack",
+        "version": "0.0.6-rc.10"
+      },
+      {
+        "id": "awinter:clutter-pick-task",
+        "version": "0.1.0"
+      },
+      {
+        "id": "awinter:clutter-pick-reference",
+        "version": "0.1.0"
+      }
+    ],
+    "packages": []
+  },
+  "scores": [
+    {
+      "pass": true,
+      "in_tray": true,
+      "distance": 0.0026053327155166,
+      "settled": true
+    }
+  ]
+}

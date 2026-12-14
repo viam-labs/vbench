@@ -166,6 +166,8 @@ def prepare(task: str, destination: Path, isaac_exe: Path | None, obstacle_exe: 
     for entry in config["components"]:
         if entry["name"] in ("task", "pick"):
             entry["attributes"] = {"task": task}
+        elif task == "stacking-cups" and entry["name"] == "gripper":
+            entry["attributes"].update(static_friction=3.0, dynamic_friction=3.0)
     base = HERE / "run.sh"
     config["modules"].append({"name": "bench-tasks", "type": "local", "executable_path": str(base)})
     for entry, exe in zip(config["modules"], (isaac_exe, obstacle_exe)):

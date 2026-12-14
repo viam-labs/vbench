@@ -1,0 +1,9 @@
+{
+  "policy": {
+    "kind": "reference",
+    "module": {
+      "name": "awinter/clutter-pick-reference",
+      "url": "https://app.viam.com/module/awinter/clutter-pick-reference"
+    }
+  }
+}

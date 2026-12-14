@@ -1,0 +1,9 @@
+{
+  "policy": {
+    "kind": "reference",
+    "module": {
+      "name": "awinter/connector-plug-reference",
+      "url": "https://app.viam.com/module/awinter/connector-plug-reference"
+    }
+  }
+}

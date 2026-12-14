@@ -11,5 +11,5 @@
     "poster": "/previews/drawer-open-place-close.jpg",
     "label": "Successful reference run opening the drawer, loading the block, and closing it"
   },
-  "fragment_url": "https://github.com/viam-labs/vbench/blob/main/task-manipulation/scenes/drawer-open-place-close.json"
+  "fragment_url": "https://app.viam.com/fragment/f9900611-612c-43f3-860f-d7e89ba8c38a"
 }

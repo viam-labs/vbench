@@ -1,0 +1,47 @@
+{
+  "provenance": {
+    "seeds": [
+      0
+    ],
+    "fragment_id": "2b6dbed9-905c-43b7-9b9d-dfb84a7fbc69",
+    "fragment_config_sha256": "f04cf340f0e9be735621b9d4292aad2d0ade1d2575bbec6700ea52aaefede3cc",
+    "scorer": "awinter:connector-plug-task",
+    "runner": "awinter:connector-plug-reference",
+    "modules": [
+      {
+        "id": "viam-labs:isaac-sim",
+        "version": "0.0.7-rc4"
+      },
+      {
+        "id": "viam:obstacle-pack",
+        "version": "0.0.6-rc.10"
+      },
+      {
+        "id": "awinter:connector-plug-task",
+        "version": "0.1.0"
+      },
+      {
+        "id": "awinter:connector-plug-reference",
+        "version": "0.1.0"
+      }
+    ],
+    "packages": [
+      {
+        "id": "f7478a9a-c1b0-4c11-b562-417bd2b8cae0/vbench-connector-scene",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "scores": [
+    {
+      "distance": 0.00029947377924881654,
+      "seated": true,
+      "lateral_error_m": 0.00021028386269328488,
+      "pass": true,
+      "angular_error_deg": 0.3426403124357487,
+      "settled": true,
+      "insertion_depth_m": 0.012983572472328415,
+      "depth_error_m": 0.0000895724723284138
+    }
+  ]
+}

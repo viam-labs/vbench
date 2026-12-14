@@ -1,0 +1,42 @@
+{
+  "provenance": {
+    "seeds": [
+      0
+    ],
+    "fragment_id": "f9900611-612c-43f3-860f-d7e89ba8c38a",
+    "fragment_config_sha256": "b7a996b923aec9bd19480729cc7126e0938b8bffa1d0f67717dd32f8bd1da537",
+    "scorer": "awinter:manipulation-tasks",
+    "runner": "awinter:manipulation-tasks",
+    "modules": [
+      {
+        "id": "viam-labs:isaac-sim",
+        "version": "0.0.7-rc4"
+      },
+      {
+        "id": "viam:obstacle-pack",
+        "version": "0.0.6-rc.10"
+      },
+      {
+        "id": "awinter:manipulation-tasks",
+        "version": "0.1.0"
+      }
+    ],
+    "packages": [
+      {
+        "id": "f7478a9a-c1b0-4c11-b562-417bd2b8cae0/vbench-manipulation-scenes",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "scores": [
+    {
+      "settled": true,
+      "opened": true,
+      "placed_while_open": true,
+      "extension_m": 0.000001138448715215512,
+      "pass": true,
+      "in_drawer": true,
+      "closed": true
+    }
+  ]
+}
