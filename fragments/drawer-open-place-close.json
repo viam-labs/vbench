@@ -1,0 +1,267 @@
+{
+  "components": [
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "dome_light": true,
+        "headless": true,
+        "livestream": false,
+        "physics_dt": 0.004166666666666667,
+        "props": [
+          {
+            "name": "drawer_tray",
+            "position": [
+              0.32,
+              -0.1,
+              0.025
+            ],
+            "type": "usd",
+            "usd_path": "${packages.module.m_benchmarks_manipulation-tasks}/scenes-dist/drawer-open-place-close/drawer_tray.usda"
+          },
+          {
+            "color": [
+              0.89,
+              0.22,
+              0.26
+            ],
+            "dynamic_friction": 1.2,
+            "mass": 0.035,
+            "name": "drawer_block",
+            "position": [
+              0.26,
+              0.195,
+              0.013
+            ],
+            "size": 0.026,
+            "static_friction": 1.2,
+            "type": "cube"
+          }
+        ],
+        "usd_stage": "${packages.module.m_benchmarks_manipulation-tasks}/scenes-dist/drawer-open-place-close/workcell.usda",
+        "world_state_store": ""
+      },
+      "model": "viam-labs:isaac-sim:world",
+      "name": "sim-world"
+    },
+    {
+      "api": "rdk:component:arm",
+      "attributes": {
+        "asset": "lite6",
+        "end_effector_prim": "/World/arm/gripper/uflite_gripper_link",
+        "initial_joint_positions_deg": [
+          0,
+          0,
+          90,
+          0,
+          90,
+          0
+        ],
+        "kinematics_url": "https://raw.githubusercontent.com/viam-modules/viam-ufactory-xarm/v1.1.36/arm/lite6_kinematics.json",
+        "max_joint_deg_s": 45,
+        "max_joint_deg_s2": 90,
+        "prim_path": "/World/arm",
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:isaac-sim:arm",
+      "name": "arm"
+    },
+    {
+      "api": "rdk:component:gripper",
+      "attributes": {
+        "arm": "arm",
+        "asset": "lite6_gripper",
+        "drive_damping": 7,
+        "drive_stiffness": 600,
+        "jaw_layout": "wide",
+        "sensorless": false,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "arm",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 83.6
+        }
+      },
+      "model": "viam-labs:isaac-sim:gripper",
+      "name": "gripper"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 720,
+        "target": [
+          0.32,
+          0.02,
+          0.035
+        ],
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 650,
+          "y": 540,
+          "z": 590
+        }
+      },
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "scene-cam"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 480,
+        "local_orientation_rpy_deg": [
+          180,
+          -30,
+          0
+        ],
+        "local_position": [
+          0.04,
+          0,
+          0.04
+        ],
+        "near_clip_m": 0.01,
+        "parent_prim": "/World/arm/gripper/uflite_gripper_link",
+        "width": 640,
+        "world": "sim-world"
+      },
+      "depends_on": [
+        "arm"
+      ],
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "wrist-cam"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "bench",
+            "type": "box",
+            "x": 1200,
+            "y": 1200,
+            "z": 50
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 200,
+          "y": 0,
+          "z": -25
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "floor-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "task": "drawer-open-place-close"
+      },
+      "model": "benchmarks:manipulation-tasks:pick",
+      "name": "pick"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "task": "drawer-open-place-close"
+      },
+      "model": "benchmarks:manipulation-tasks:task",
+      "name": "task"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "top",
+            "translation": {
+              "z": 75
+            },
+            "type": "box",
+            "x": 153,
+            "y": 123,
+            "z": 12
+          },
+          {
+            "label": "left",
+            "translation": {
+              "x": -69,
+              "z": 35
+            },
+            "type": "box",
+            "x": 15,
+            "y": 123,
+            "z": 70
+          },
+          {
+            "label": "right",
+            "translation": {
+              "x": 69,
+              "z": 35
+            },
+            "type": "box",
+            "x": 15,
+            "y": 123,
+            "z": 70
+          },
+          {
+            "label": "back",
+            "translation": {
+              "y": -66,
+              "z": 32
+            },
+            "type": "box",
+            "x": 139,
+            "y": 10,
+            "z": 64
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 320,
+          "y": -100,
+          "z": 0
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "cabinet-obstacle"
+    }
+  ],
+  "modules": [
+    {
+      "module_id": "viam-labs:isaac-sim",
+      "name": "viam-labs_isaac-sim",
+      "type": "registry",
+      "version": "0.0.7-rc4"
+    },
+    {
+      "module_id": "viam:obstacle-pack",
+      "name": "viam_obstacle-pack",
+      "type": "registry",
+      "version": "0.0.6-rc.10"
+    },
+    {
+      "module_id": "benchmarks:manipulation-tasks",
+      "name": "benchmarks_manipulation-tasks",
+      "type": "registry",
+      "version": "0.1.0"
+    }
+  ]
+}

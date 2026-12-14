@@ -1,0 +1,250 @@
+{
+  "components": [
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "dome_light": true,
+        "headless": true,
+        "physics_dt": 0.004166666666666667,
+        "props": [
+          {
+            "fixed": true,
+            "name": "rj45_socket",
+            "position": [
+              0.32,
+              -0.14,
+              0.035
+            ],
+            "type": "usd",
+            "usd_path": "${packages.module.m_benchmarks_connector-plug-task}/scenes-dist/bench_socket.usda"
+          },
+          {
+            "name": "connector_workpiece",
+            "position": [
+              0.3172210925762524,
+              0.12010318176117611,
+              0.0041940000000000015
+            ],
+            "type": "usd",
+            "usd_path": "${packages.module.m_benchmarks_connector-plug-task}/scenes-dist/bench_plug.usda"
+          }
+        ],
+        "usd_stage": "${packages.module.m_benchmarks_connector-plug-task}/scenes-dist/workcell.usda",
+        "world_state_store": ""
+      },
+      "model": "viam-labs:isaac-sim:world",
+      "name": "sim-world"
+    },
+    {
+      "api": "rdk:component:arm",
+      "attributes": {
+        "asset": "lite6",
+        "end_effector_prim": "/World/arm/gripper/uflite_gripper_link",
+        "initial_joint_positions_deg": [
+          0,
+          0,
+          90,
+          0,
+          90,
+          0
+        ],
+        "kinematics_url": "https://raw.githubusercontent.com/viam-modules/viam-ufactory-xarm/v1.1.36/arm/lite6_kinematics.json",
+        "max_joint_deg_s": 45,
+        "max_joint_deg_s2": 90,
+        "prim_path": "/World/arm",
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:isaac-sim:arm",
+      "name": "arm"
+    },
+    {
+      "api": "rdk:component:gripper",
+      "attributes": {
+        "arm": "arm",
+        "asset": "lite6_gripper",
+        "drive_damping": 7,
+        "drive_stiffness": 600,
+        "grab_timeout_sec": 20,
+        "jaw_layout": "narrow",
+        "sensorless": false,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "arm",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 83.6
+        }
+      },
+      "model": "viam-labs:isaac-sim:gripper",
+      "name": "gripper"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 720,
+        "target": [
+          0.31,
+          -0.02,
+          0.045
+        ],
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 620,
+          "y": -350,
+          "z": 360
+        }
+      },
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "scene-cam"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 480,
+        "local_orientation_rpy_deg": [
+          180,
+          -30,
+          0
+        ],
+        "local_position": [
+          0.04,
+          0,
+          0.04
+        ],
+        "near_clip_m": 0.01,
+        "parent_prim": "/World/arm/gripper/uflite_gripper_link",
+        "width": 640,
+        "world": "sim-world"
+      },
+      "depends_on": [
+        "arm"
+      ],
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "wrist-cam"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "floor",
+            "type": "box",
+            "x": 1200,
+            "y": 1200,
+            "z": 50
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 200,
+          "y": 0,
+          "z": -25
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "floor-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "mounted-socket",
+            "type": "box",
+            "x": 70,
+            "y": 36,
+            "z": 63
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 320,
+          "y": -140,
+          "z": 31.5
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "socket-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "loading-stand",
+            "type": "box",
+            "x": 84,
+            "y": 30,
+            "z": 20
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 300,
+          "y": 120,
+          "z": 10
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "pickup-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {},
+      "model": "benchmarks:connector-plug-task:task",
+      "name": "task"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {},
+      "model": "benchmarks:connector-plug-reference:pick",
+      "name": "pick"
+    }
+  ],
+  "modules": [
+    {
+      "module_id": "viam-labs:isaac-sim",
+      "name": "viam-labs_isaac-sim",
+      "type": "registry",
+      "version": "0.0.7-rc4"
+    },
+    {
+      "module_id": "viam:obstacle-pack",
+      "name": "viam_obstacle-pack",
+      "type": "registry",
+      "version": "0.0.6-rc.10"
+    },
+    {
+      "module_id": "benchmarks:connector-plug-task",
+      "name": "benchmarks_connector-plug-task",
+      "type": "registry",
+      "version": "0.1.0"
+    },
+    {
+      "module_id": "benchmarks:connector-plug-reference",
+      "name": "benchmarks_connector-plug-reference",
+      "type": "registry",
+      "version": "0.1.0"
+    }
+  ]
+}
