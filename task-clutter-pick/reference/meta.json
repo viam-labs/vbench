@@ -1,14 +1,14 @@
 {
   "$schema": "https://dl.viam.dev/module.schema.json",
-  "module_id": "awinter:clutter-pick-reference",
-  "visibility": "private",
+  "module_id": "benchmarks:clutter-pick-reference",
+  "visibility": "public",
   "url": "https://github.com/viam-labs/vbench",
   "description": "Oracle reference implementation for the clutter-pick benchmark task",
   "entrypoint": "run.sh",
   "models": [
     {
       "api": "rdk:component:generic",
-      "model": "awinter:clutter-pick-reference:pick"
+      "model": "benchmarks:clutter-pick-reference:pick"
     }
   ],
   "build": {

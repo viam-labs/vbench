@@ -2,8 +2,8 @@
   "policy": {
     "kind": "reference",
     "module": {
-      "name": "awinter/manipulation-tasks",
-      "url": "https://app.viam.com/module/awinter/manipulation-tasks"
+      "name": "benchmarks/manipulation-tasks",
+      "url": "https://app.viam.com/module/benchmarks/manipulation-tasks"
     }
   }
 }

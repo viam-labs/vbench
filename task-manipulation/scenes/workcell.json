@@ -45,7 +45,7 @@
       "frame": {"parent": "world", "translation": {"x": 200, "y": 0, "z": -25}},
       "attributes": {"geometries": [{"label": "bench", "type": "box", "x": 1200, "y": 1200, "z": 50}]}
     },
-    {"name": "pick", "api": "rdk:component:generic", "model": "awinter:manipulation-tasks:pick"},
-    {"name": "task", "api": "rdk:component:generic", "model": "awinter:manipulation-tasks:task"}
+    {"name": "pick", "api": "rdk:component:generic", "model": "benchmarks:manipulation-tasks:pick"},
+    {"name": "task", "api": "rdk:component:generic", "model": "benchmarks:manipulation-tasks:task"}
   ]
 }

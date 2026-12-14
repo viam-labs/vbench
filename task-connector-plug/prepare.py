@@ -157,7 +157,7 @@ def wrap(path: Path, source: Path, kind: str) -> None:
     stage.GetRootLayer().Save()
 
 
-def prepare(out: Path, isaac_exe: Path, obstacle_exe: Path, asset_dir: Path | None) -> Path:
+def prepare(out: Path, isaac_exe: Path, obstacle_exe: Path, asset_dir: Path | None, *, remote_assets: bool = False) -> Path:
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     for kind in ASSETS:
@@ -186,6 +186,14 @@ def prepare(out: Path, isaac_exe: Path, obstacle_exe: Path, asset_dir: Path | No
         mod.update(name=name, type="local", executable_path=str(executable.resolve(strict=True)))
     world = next(c["attributes"] for c in config["components"] if c["name"] == "sim-world")
     world["usd_stage"] = str(out / "workcell.usda")
+    if remote_assets:
+        # Author overrides against verified local layers first, then reference
+        # NVIDIA's hosted originals without distributing their files.
+        for kind in ASSETS:
+            wrapper = Sdf.Layer.FindOrOpen(str(out / f"bench_{kind}.usda"))
+            name = f"rj45_{kind}.usd"
+            wrapper.UpdateExternalReference(f"./{name}", f"{NIST}/{name}")
+            wrapper.Save()
     props = {prop["name"]: prop for prop in world["props"]}
     props[SOCKET].update(usd_path=str(out / "bench_socket.usda"), position=list(SOCKET_POSITION))
     props[PLUG].update(usd_path=str(out / "bench_plug.usda"), position=list(spawn(0).position))
@@ -203,8 +211,9 @@ def main() -> None:
     parser.add_argument("--isaac-exe", type=Path, required=True)
     parser.add_argument("--obstacle-exe", type=Path, required=True)
     parser.add_argument("--asset-dir", type=Path, help="Directory containing the original NVIDIA USDs (optional)")
+    parser.add_argument("--remote-assets", action="store_true", help="Reference NVIDIA's hosted USDs from the generated wrappers")
     args = parser.parse_args()
-    print(prepare(args.destination, args.isaac_exe, args.obstacle_exe, args.asset_dir))
+    print(prepare(args.destination, args.isaac_exe, args.obstacle_exe, args.asset_dir, remote_assets=args.remote_assets))
 
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ class Score:
 
 
 class ConnectorPlugTask(Generic, EasyResource):
-    MODEL = "awinter:connector-plug-task:task"
+    MODEL = "benchmarks:connector-plug-task:task"
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> tuple[list[str], list[str]]:

@@ -1,9 +1,0 @@
-{
-  "policy": {
-    "kind": "reference",
-    "module": {
-      "name": "awinter/omts-example",
-      "url": "https://app.viam.com/module/awinter/omts-example"
-    }
-  }
-}

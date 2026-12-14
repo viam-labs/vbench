@@ -1,14 +1,14 @@
 {
   "$schema": "https://dl.viam.dev/module.schema.json",
-  "module_id": "awinter:connector-plug-reference",
-  "visibility": "private",
+  "module_id": "benchmarks:connector-plug-reference",
+  "visibility": "public",
   "url": "https://github.com/viam-labs/vbench",
   "description": "Oracle reference implementation for the connector-plug benchmark task",
   "entrypoint": "run.sh",
   "models": [
     {
       "api": "rdk:component:generic",
-      "model": "awinter:connector-plug-reference:pick"
+      "model": "benchmarks:connector-plug-reference:pick"
     }
   ],
   "build": {

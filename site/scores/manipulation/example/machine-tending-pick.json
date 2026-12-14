@@ -1,9 +1,0 @@
-{
-  "scores": [
-    {"pass": true, "settled": true, "distance": 0.001951173955578943},
-    {"pass": true, "settled": true, "distance": 0.004767110143689539},
-    {"pass": true, "settled": true, "distance": 0.0019540555876304162},
-    {"pass": true, "settled": true, "distance": 0.006485137816486649},
-    {"pass": true, "settled": true, "distance": 0.006554665746686789}
-  ]
-}

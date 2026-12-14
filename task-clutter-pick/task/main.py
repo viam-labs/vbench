@@ -85,7 +85,7 @@ def _yaw_quat(yaw_rad: float) -> list[float]:
 
 
 class ClutterPickTask(Generic, EasyResource):
-    MODEL = "awinter:clutter-pick-task:task"
+    MODEL = "benchmarks:clutter-pick-task:task"
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> tuple[list[str], list[str]]:

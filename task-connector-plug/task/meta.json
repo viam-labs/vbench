@@ -1,14 +1,14 @@
 {
   "$schema": "https://dl.viam.dev/module.schema.json",
-  "module_id": "awinter:connector-plug-task",
-  "visibility": "private",
+  "module_id": "benchmarks:connector-plug-task",
+  "visibility": "public",
   "url": "https://github.com/viam-labs/vbench",
   "description": "Resetter and scorer for the connector-plug benchmark task",
   "entrypoint": "run.sh",
   "models": [
     {
       "api": "rdk:component:generic",
-      "model": "awinter:connector-plug-task:task"
+      "model": "benchmarks:connector-plug-task:task"
     }
   ],
   "build": {

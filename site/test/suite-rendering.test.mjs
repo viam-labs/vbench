@@ -29,7 +29,7 @@ test('suite cards and compact results preserve task and score identity', t => {
   writeFileSync(join(root, 'astro.config.mjs'),
     `export default { cacheDir: './.cache/astro', vite: { cacheDir: './.cache/vite' } };`);
   const { preview_image, preview_video, ...task } = JSON.parse(
-    readFileSync(join(site, 'tasks/machine-tending-pick.json'), 'utf8'),
+    readFileSync(join(site, 'tasks/clutter-pick.json'), 'utf8'),
   );
   for (const src of new Set([preview_image.src, preview_video.src, preview_video.poster])) {
     const dest = join(root, 'public', src);

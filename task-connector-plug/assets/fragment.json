@@ -94,7 +94,7 @@
       "attributes": {"geometries": [{"label": "loading-stand", "type": "box", "x": 84, "y": 30, "z": 20}]},
       "frame": {"parent": "world", "translation": {"x": 300, "y": 120, "z": 10}}
     },
-    {"api": "rdk:component:generic", "model": "awinter:connector-plug-task:task", "name": "task"},
-    {"api": "rdk:component:generic", "model": "awinter:connector-plug-reference:pick", "name": "pick"}
+    {"api": "rdk:component:generic", "model": "benchmarks:connector-plug-task:task", "name": "task"},
+    {"api": "rdk:component:generic", "model": "benchmarks:connector-plug-reference:pick", "name": "pick"}
   ]
 }

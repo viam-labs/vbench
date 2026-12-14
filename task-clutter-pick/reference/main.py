@@ -25,7 +25,7 @@ LINEAR = Constraints(linear_constraint=[LinearConstraint(line_tolerance_mm=5, or
 
 
 class ClutterPickReference(Generic, EasyResource):
-    MODEL = "awinter:clutter-pick-reference:pick"
+    MODEL = "benchmarks:clutter-pick-reference:pick"
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> tuple[list[str], list[str]]:

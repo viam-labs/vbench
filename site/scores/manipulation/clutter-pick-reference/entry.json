@@ -2,8 +2,8 @@
   "policy": {
     "kind": "reference",
     "module": {
-      "name": "awinter/clutter-pick-reference",
-      "url": "https://app.viam.com/module/awinter/clutter-pick-reference"
+      "name": "benchmarks/clutter-pick-reference",
+      "url": "https://app.viam.com/module/benchmarks/clutter-pick-reference"
     }
   }
 }

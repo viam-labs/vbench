@@ -22,7 +22,7 @@ __all__ = ["ManipulationTask", "ManipulationReference"]
 
 
 class ManipulationTask(Generic, EasyResource):
-    MODEL = "awinter:manipulation-tasks:task"
+    MODEL = "benchmarks:manipulation-tasks:task"
 
     def __init__(self, name: str):
         super().__init__(name)

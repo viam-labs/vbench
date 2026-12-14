@@ -19,7 +19,7 @@ POC of our benchmark runner + publish flows.
 
 ### Run a benchmark
 
-1. create a robot and add the task's fragment (e.g. [machine-tending-workcell](https://app.viam.com/fragment/bde2370f-9f82-458a-9cb6-4b281eae8117) or [vbench-clutter-pick](https://app.viam.com/fragment/b167bd86-63d6-428c-ad46-e1933dad552e)), or start the [local RJ45 workcell](task-connector-plug/README.md)
+1. create a robot and import the workcell fragment linked on the task page, or start the [local RJ45 workcell](task-connector-plug/README.md)
 2. create or hot-reload a submission module implementing a `{"command": "pick"}` DoCommand on a generic component named `pick`
 3. add the task's scorer module as a generic component named `task`
 4. call `{"command": "batch", "n": 5}` on `task` to run and score your submission
@@ -27,8 +27,8 @@ POC of our benchmark runner + publish flows.
 
 ### Run drawer loading, Push-T, or cup stacking locally
 
-The benchmark task pages link to the private hosted workcells for members of
-Abe's Org. To run from this repository on a local Isaac Sim-capable machine,
+The benchmark task pages link to the hosted workcells. To run from this
+repository on a local Isaac Sim-capable machine,
 install `viam-server`, `uv`, the Isaac Sim module
 (`0.0.7-rc4`), and `viam:obstacle-pack`. From the repository root, generate one
 machine config at a time and start `viam-server` against it:
@@ -90,8 +90,8 @@ to `run` or `batch` to record locally. No cloud upload is configured for these t
      "policy": {
        "kind": "reference",
        "module": {
-         "name": "awinter/omts-example",
-         "url": "https://app.viam.com/module/awinter/omts-example"
+         "name": "benchmarks/manipulation-tasks",
+         "url": "https://app.viam.com/module/benchmarks/manipulation-tasks"
        }
      }
    }

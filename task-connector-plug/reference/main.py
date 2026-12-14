@@ -80,7 +80,7 @@ def _orientation_vector(q: Quaternion) -> tuple[float, float, float, float]:
 
 
 class ConnectorPlugReference(Generic, EasyResource):
-    MODEL = "awinter:connector-plug-reference:pick"
+    MODEL = "benchmarks:connector-plug-reference:pick"
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> tuple[list[str], list[str]]:

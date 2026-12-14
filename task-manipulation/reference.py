@@ -59,7 +59,7 @@ def cup_nested(lower: Pose, upper: Pose) -> bool:
 
 
 class ManipulationReference(Generic, EasyResource):
-    MODEL = "awinter:manipulation-tasks:pick"
+    MODEL = "benchmarks:manipulation-tasks:pick"
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> tuple[list[str], list[str]]:

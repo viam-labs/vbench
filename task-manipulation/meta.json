@@ -1,13 +1,13 @@
 {
   "$schema": "https://dl.viam.dev/module.schema.json",
-  "module_id": "awinter:manipulation-tasks",
-  "visibility": "private",
+  "module_id": "benchmarks:manipulation-tasks",
+  "visibility": "public",
   "url": "https://github.com/viam-labs/vbench",
   "description": "Simulation-only drawer, Push-T, and cup stacking scorers and reference policies",
   "entrypoint": "run.sh",
   "models": [
-    {"api": "rdk:component:generic", "model": "awinter:manipulation-tasks:task"},
-    {"api": "rdk:component:generic", "model": "awinter:manipulation-tasks:pick"}
+    {"api": "rdk:component:generic", "model": "benchmarks:manipulation-tasks:task"},
+    {"api": "rdk:component:generic", "model": "benchmarks:manipulation-tasks:pick"}
   ],
   "build": {"build": "make module.tar.gz", "path": "module.tar.gz"}
 }

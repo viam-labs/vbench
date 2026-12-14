@@ -1,14 +1,14 @@
 {
   "$schema": "https://dl.viam.dev/module.schema.json",
-  "module_id": "awinter:clutter-pick-task",
-  "visibility": "private",
+  "module_id": "benchmarks:clutter-pick-task",
+  "visibility": "public",
   "url": "https://github.com/viam-labs/vbench",
   "description": "Resetter and scorer for the clutter-pick benchmark task",
   "entrypoint": "run.sh",
   "models": [
     {
       "api": "rdk:component:generic",
-      "model": "awinter:clutter-pick-task:task"
+      "model": "benchmarks:clutter-pick-task:task"
     }
   ],
   "build": {
