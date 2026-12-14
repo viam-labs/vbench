@@ -61,6 +61,15 @@ test('suite cards and compact results preserve task and score identity', t => {
     },
   });
 
+  writeJson(join(root, 'scores/check/finetuned/entry.json'), {
+    policy: {
+      kind: 'finetuned',
+      model: { name: 'Adapted model', url: 'https://example.com/adapted' },
+      base_model: { name: 'Model', url: 'https://example.com/model' },
+      inference_module: { name: 'Runtime', url: 'https://example.com/runtime' },
+    },
+  });
+
   execFileSync('npm', ['run', 'build'], {
     cwd: root, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
   });
@@ -80,9 +89,11 @@ test('suite cards and compact results preserve task and score identity', t => {
   ]);
 
   const tableBody = page.match(/<tbody\b[^>]*>(.*?)<\/tbody>/s)[1];
-  const [scored, unranked] = Array.from(tableBody.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs), m => m[1]);
-  assert.match(scored, /class="policy-tag"[^>]*>Reference<\/span>/);
-  assert.match(unranked, /class="policy-tag"[^>]*>Base model<\/span>/);
+  const [scored, unranked, finetuned] = Array.from(tableBody.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs), m => m[1]);
+  assert.match(scored, /class="policy-name"[^>]*>\s*<a[^>]*>Reference controller<\/a>\s*<span class="policy-tag"[^>]*>Reference<\/span>\s*<\/div>/);
+  assert.doesNotMatch(scored, /class="policy-meta"/);
+  assert.match(unranked, /class="policy-name"[^>]*>\s*<a[^>]*>Model<\/a>\s*<span class="policy-tag"[^>]*>Base model<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*through\s*<a[^>]*>Runtime<\/a>/);
+  assert.match(finetuned, /class="policy-name"[^>]*>\s*<a[^>]*>Adapted model<\/a>\s*<span class="policy-tag"[^>]*>Fine-tuned<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*based on\s*<a[^>]*>Model<\/a>\s*through\s*<a[^>]*>Runtime<\/a>/);
   assert.match(scored, /<td\b[^>]*>26\.7%<\/td>\s*<td\b[^>]*>3 \/ 5<\/td>/);
   assert.match(unranked, /<td\b[^>]*>0 \/ 5<\/td>/);
   assert.deepEqual(Array.from(
