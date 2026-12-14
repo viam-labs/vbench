@@ -51,7 +51,7 @@ const poster = task.preview_video?.poster ?? task.preview_image?.src;
   <div class:list={['task-intro', { 'with-preview': hasPreview }]}>
     <div>
       <div class="description" set:html={description} />
-      <a class="button" href={task.fragment_url}>View the task's fragment</a>
+      <a class="button" href={task.fragment_url}>View workcell configuration</a>
     </div>
     {task.preview_video ? (
       <video

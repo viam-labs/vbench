@@ -16,7 +16,7 @@ function moduleLabel(url: string, explicitName?: string) {
 {policy.kind === 'reference' && (
   <span>
     <a href={policy.module.url}>{moduleLabel(policy.module.url, policy.module.name)}</a>{' '}
-    <span class="policy-tag">(reference)</span>
+    <span class="policy-tag">Reference</span>
   </span>
 )}
 
@@ -33,16 +33,24 @@ function moduleLabel(url: string, explicitName?: string) {
 {policy.kind === 'base' && (
   <span>
     <a href={policy.base_model.url}>{policy.base_model.name}</a>{' '}
-    <span class="policy-tag">(base model)</span>{' '}
+    <span class="policy-tag">Base model</span>{' '}
     <span class="policy-meta">through</span>{' '}
     <a href={policy.inference_module.url}>{policy.inference_module.name}</a>
   </span>
 )}
 
 <style>
-  .policy-meta,
+  .policy-meta { color: var(--muted); font-weight: 400; }
   .policy-tag {
-    color: var(--muted);
-    font-weight: 400;
+    display: inline-block;
+    border: 1px solid #827b88;
+    border-radius: 999px;
+    background: #302b33;
+    color: #ece8ef;
+    padding: .1rem .5rem;
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 </style>

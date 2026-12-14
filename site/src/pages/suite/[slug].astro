@@ -24,7 +24,7 @@ export async function getStaticPaths() {
           totalPasses += summary.passes;
           totalAttempts += summary.attempts;
           tasksEvaluated++;
-          return { taskId: task.id, ...summary };
+          return summary;
         });
         const meanPassRate = tasksEvaluated ? rateSum / suiteTasks.length : null;
         return {
@@ -58,6 +58,12 @@ export async function getStaticPaths() {
 }
 
 const { suite, suiteTasks, rows } = Astro.props;
+const resultStates = {
+  passed: { symbol: '✓', label: 'All passed' },
+  mixed: { symbol: '◐', label: 'Some passed' },
+  failed: { symbol: '×', label: 'None passed' },
+  missing: { symbol: '—', label: 'Not evaluated' },
+};
 ---
 
 <Layout title={suite.data.title}>
@@ -70,19 +76,31 @@ const { suite, suiteTasks, rows } = Astro.props;
 
   <section aria-labelledby="tasks-title">
     <h2 id="tasks-title">Tasks</h2>
-    <ul class="task-cards">
-      {suiteTasks.map(task => (
-        <li>
-          <h3><a href={`/task/${encodeURIComponent(task.id)}`}>{task.data.title}</a></h3>
-          <p>{shortTaskSummary(task.data)}</p>
-        </li>
-      ))}
+    <ul class="task-cards" role="list">
+      {suiteTasks.map((task, index) => {
+        const image = task.data.preview_image;
+        const src = image?.src ?? task.data.preview_video?.poster;
+        return (
+          <li>
+            {src && (
+              <img
+                class="task-preview"
+                src={src}
+                alt={image?.alt ?? `Preview of ${task.data.title}`}
+                loading="lazy"
+              />
+            )}
+            <h3><span class="task-number">{index + 1}.</span> <a href={`/task/${encodeURIComponent(task.id)}`}>{task.data.title}</a></h3>
+            <p>{shortTaskSummary(task.data)}</p>
+          </li>
+        );
+      })}
     </ul>
   </section>
 
   <section aria-labelledby="leaderboard-title">
     <h2 id="leaderboard-title">Leaderboard</h2>
-    <div class="results">
+    <div class="results" role="region" aria-label="Scrollable leaderboard" tabindex="0">
       <table aria-labelledby="leaderboard-title">
         <thead>
           <tr>
@@ -90,9 +108,7 @@ const { suite, suiteTasks, rows } = Astro.props;
             <th scope="col">Policy</th>
             <th scope="col">Mean pass rate</th>
             <th scope="col">Tasks evaluated</th>
-            {suiteTasks.map(task => (
-              <th scope="col"><a href={`/task/${encodeURIComponent(task.id)}`}>{task.data.title}</a></th>
-            ))}
+            <th scope="col">Task results</th>
           </tr>
         </thead>
         <tbody>
@@ -102,22 +118,49 @@ const { suite, suiteTasks, rows } = Astro.props;
               <th scope="row" class="policy-col"><PolicyCell policy={row.policy} /></th>
               <td>{row.meanPassRate !== null ? `${(100 * row.meanPassRate).toFixed(1)}%` : <span class="muted">&mdash;</span>}</td>
               <td>{row.tasksEvaluated} / {row.taskCount}</td>
-              {row.perTask.map(cell => (
-                <td>
-                  {cell
-                    ? `${(100 * cell.passRate).toFixed(1)}% (${cell.passes}/${cell.attempts})`
-                    : <span class="muted">&mdash;</span>}
-                </td>
-              ))}
+              <td>
+                <ul class="task-results" role="list">
+                  {suiteTasks.map((task, taskIndex) => {
+                    const score = row.perTask[taskIndex];
+                    const state = !score ? 'missing'
+                      : score.passes === 0 ? 'failed'
+                      : score.passes === score.attempts ? 'passed' : 'mixed';
+                    const detail = score
+                      ? `${score.passes}/${score.attempts} passed (${(100 * score.passRate).toFixed(1)}%)`
+                      : resultStates.missing.label;
+                    const label = `${taskIndex + 1}. ${task.data.title}: ${detail}`;
+                    return (
+                      <li>
+                        <a
+                          class:list={['result-marker', state]}
+                          href={`/task/${encodeURIComponent(task.id)}`}
+                          aria-label={label}
+                          title={label}
+                        >{taskIndex + 1} <span aria-hidden="true">{resultStates[state].symbol}</span></a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </td>
             </tr>
           )) : (
             <tr>
-              <td colspan={4 + suiteTasks.length}>No benchmark results yet.</td>
+              <td colspan="5">No benchmark results yet.</td>
             </tr>
           )}
         </tbody>
       </table>
     </div>
+    {rows.length > 0 && (
+      <div class="result-key muted">
+        <span>Numbers match the task cards.</span>
+        <ul class="result-legend" role="list">
+          {Object.entries(resultStates).map(([state, { symbol, label }]) => (
+            <li><span class:list={['result-marker', state]} aria-hidden="true">{symbol}</span> {label}</li>
+          ))}
+        </ul>
+      </div>
+    )}
     <p class="muted">Ranked by mean pass rate across all {suiteTasks.length} {suiteTasks.length === 1 ? 'task' : 'tasks'} in the suite (unevaluated tasks count as 0%).</p>
   </section>
 </Layout>
@@ -135,12 +178,50 @@ const { suite, suiteTasks, rows } = Astro.props;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   }
   .task-cards li { padding: 1.1rem 1.25rem; border: 1px solid var(--line); background: #1b191d; }
+  .task-preview {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    background: var(--ink);
+    margin-bottom: .85rem;
+  }
+  .task-number { color: var(--muted); }
   .task-cards h3 { margin: 0 0 .4rem; font-size: 1.15rem; font-family: 'Space Grotesk', 'Public Sans', system-ui, sans-serif; }
   .task-cards p { margin: 0; color: var(--muted); line-height: 1.5; font-size: .95rem; }
   .results { overflow-x: auto; }
+  .results:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   thead { background: #201e22; }
   th, td { padding: .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
   td { white-space: nowrap; }
   .policy-col { font-weight: 500; line-height: 1.45; min-width: 16rem; }
+  .task-results, .result-legend { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 0; }
+  .task-results { gap: .4rem; min-width: 8rem; }
+  .result-key { margin-top: .8rem; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+  .result-legend { gap: .45rem .75rem; }
+  .result-legend li { display: flex; align-items: center; gap: .3rem; }
+  .result-marker {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .2rem;
+    min-width: 2.35rem;
+    min-height: 1.75rem;
+    padding-inline: .2rem;
+    border: 1px solid var(--marker-border, #938d98);
+    border-radius: .2rem;
+    background: var(--marker-bg, #2d2930);
+    color: #fff;
+    font-weight: 650;
+    font-size: .8rem;
+    text-decoration: none;
+  }
+  .result-marker:hover { text-decoration: underline; }
+  .result-marker.passed { --marker-bg: #1c4b35; --marker-border: #61ae86; }
+  .result-marker.failed { --marker-bg: #59272d; --marker-border: #ec868c; }
+  .result-marker.mixed { --marker-bg: linear-gradient(135deg, #1c4b35 50%, #59272d 50%); }
+  .result-marker.missing { border-style: dashed; color: var(--muted); }
+  .result-legend .result-marker { min-width: 1.35rem; min-height: 1.35rem; }
 </style>
