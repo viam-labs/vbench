@@ -3,8 +3,13 @@
   "short_description": "Pick up the NIST RJ45 plug and seat it in its matching socket.",
   "description": "Pick up the NIST RJ45 plug from its randomized position in the loading rails and insert it into the matching NIST socket. The plug must align with the keyed cavity, reach the seated insertion depth, and remain stable. Results from the previous block-and-receptacle task are not comparable.",
   "preview_image": {
-    "src": "/previews/connector-plug.svg",
-    "alt": "Schematic of the NIST RJ45 plug above the matching socket, with an arrow showing vertical insertion"
+    "src": "/previews/connector-plug.jpg",
+    "alt": "Simulator frame showing the yellow RJ45 plug seated in its socket after the gripper retracts"
+  },
+  "preview_video": {
+    "src": "/previews/connector-plug.mp4",
+    "poster": "/previews/connector-plug.jpg",
+    "label": "Successful reference run seating the RJ45 plug, shown at 6× speed"
   },
   "fragment_url": "https://github.com/viam-labs/vbench/tree/main/task-connector-plug"
 }

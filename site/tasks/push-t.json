@@ -3,8 +3,13 @@
   "short_description": "Push a T-shaped block across the work surface to match its target footprint.",
   "description": "Push the blue T block across the bench without lifting it. Success requires at least 85% footprint intersection over union with the green target, and the block must finish stationary and flat on the work surface.",
   "preview_image": {
-    "src": "/previews/push-t.svg",
-    "alt": "Workcell schematic showing a blue T-shaped block and a green target footprint"
+    "src": "/previews/push-t.jpg",
+    "alt": "Simulator frame showing the gripper beside the blue T-shaped block and its green target"
+  },
+  "preview_video": {
+    "src": "/previews/push-t.mp4",
+    "poster": "/previews/push-t.jpg",
+    "label": "Successful reference run pushing the T-shaped block onto its target"
   },
   "fragment_url": "https://github.com/viam-labs/vbench/blob/main/task-manipulation/scenes/push-t.json"
 }

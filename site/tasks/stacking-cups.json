@@ -1,10 +1,15 @@
 {
   "title": "Stacking Cups: Nest three cups",
   "short_description": "Nest the medium cup in the large cup, then nest the small cup in the medium cup.",
-  "description": "Make an upright stack by nesting three hollow cups in size order on the marked area. The scorer checks the bottom cup is on the mark, both upper cups are centered at their nesting heights, and all three cups are settled.",
+  "description": "Make an upright stack by nesting three hollow cups in size order on the marked area. The scorer checks the bottom cup is on the mark, both upper cups are centered at their nesting heights, and all three cups are settled. The preview shows an attempt that lifts the cups but does not complete the stack.",
   "preview_image": {
-    "src": "/previews/stacking-cups.svg",
-    "alt": "Workcell schematic showing three color-coded hollow cups and their target nested arrangement"
+    "src": "/previews/stacking-cups.jpg",
+    "alt": "Simulator frame showing the gripper lifting the green cup while the blue and yellow cups remain on the table"
+  },
+  "preview_video": {
+    "src": "/previews/stacking-cups.mp4",
+    "poster": "/previews/stacking-cups.jpg",
+    "label": "Reference run that lifts the cups but does not complete the stack"
   },
   "fragment_url": "https://github.com/viam-labs/vbench/blob/main/task-manipulation/scenes/stacking-cups.json"
 }
