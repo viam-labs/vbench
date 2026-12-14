@@ -42,6 +42,12 @@ python3 task-manipulation/prepare.py "$TASK" "$SCENE" \
 viam-server -config "$SCENE/machine.json"
 ```
 
+For cup stacking, use a dedicated local copy of the `0.0.7-rc4` Isaac Sim module
+with [`isaac-sim-rc4-cup-pads.patch`](task-manipulation/isaac-sim-rc4-cup-pads.patch)
+applied from its source root (`git apply /absolute/path/to/isaac-sim-rc4-cup-pads.patch`).
+Pass that copy's entrypoint as `--isaac-exe`. The patch sets friction to 3.0 on
+only the outer jaw pads; use the unmodified module for the other workcells.
+
 `prepare.py` combines `scenes/workcell.json` and `scenes/<task>.json`, writes
 `workcell.usda` and its rigid prop assets, and writes absolute asset paths into
 `machine.json`. Keep those files in place and readable by the local simulator.

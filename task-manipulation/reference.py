@@ -5,6 +5,7 @@ import math
 from collections.abc import Mapping
 from typing import Any, Self, cast
 
+from viam.components.arm import Arm
 from viam.components.generic import Generic
 from viam.components.gripper import Gripper
 from viam.proto.app.robot import ComponentConfig
@@ -17,7 +18,7 @@ from viam.services.motion import Motion
 from viam.utils import ValueTypes, struct_to_dict
 
 from geometry import (
-    BLOCK, CUP_BASE, CUPS, DRAWER, DRAWER_BLOCK_SIZE, DRAWER_CLOSED, DRAWER_FLOOR,
+    BLOCK, CUP_BASE, CUP_BASE_XY, CUP_FLARE, CUP_HEIGHT, CUP_RADII, CUPS, DRAWER, DRAWER_BLOCK_SIZE, DRAWER_CLOSED, DRAWER_FLOOR,
     DRAWER_HANDLE, DRAWER_TRAVEL, PROPS, T_BLOCK, T_GOAL, T_MIN_IOU, T_THICKNESS,
     Point, Pose, cup_handle, in_world, t_overlap, wrap, yaw_pose,
 )
@@ -48,13 +49,24 @@ def raised(point: Point, dz: float = CLEARANCE) -> Point:
     return point[0], point[1], point[2] + dz
 
 
+class CupDropped(RuntimeError):
+    """A measured loss of the cup, not a motion or telemetry error."""
+
+
+def cup_nested(lower: Pose, upper: Pose) -> bool:
+    return (upper.upright and math.dist(lower.position[:2], upper.position[:2]) <= 0.003
+            and abs(upper.position[2] - lower.position[2] - CUP_BASE) <= 0.003)
+
+
 class ManipulationReference(Generic, EasyResource):
     MODEL = "awinter:manipulation-tasks:pick"
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> tuple[list[str], list[str]]:
-        task_name(config)
-        return ["sim-world", "gripper", "builtin"], []
+        dependencies = ["sim-world", "gripper", "builtin"]
+        if task_name(config) == "stacking-cups":
+            dependencies.append("arm")
+        return dependencies, []
 
     @classmethod
     def new(cls, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> Self:
@@ -68,10 +80,12 @@ class ManipulationReference(Generic, EasyResource):
         self.world = cast(Generic, dependencies[Generic.get_resource_name("sim-world")])
         self.gripper = cast(Gripper, dependencies[Gripper.get_resource_name("gripper")])
         self.motion = cast(Motion, dependencies[Motion.get_resource_name("builtin")])
+        if self.task == "stacking-cups":
+            self.arm = cast(Arm, dependencies[Arm.get_resource_name("arm")])
 
-    async def move(self, stage: str, point: Point, *, linear: bool = False) -> None:
+    async def move(self, stage: str, point: Point, *, linear: bool = False, theta: float = 0) -> None:
         x, y, z = (v * 1000 for v in point)
-        destination = PoseInFrame(reference_frame="world", pose=ViamPose(x=x, y=y, z=z, o_z=-1))
+        destination = PoseInFrame(reference_frame="world", pose=ViamPose(x=x, y=y, z=z, o_z=-1, theta=theta))
         try:
             moved = await self.motion.move(self.gripper.name, destination, constraints=LINEAR if linear else None)
         except Exception as exc:
@@ -134,13 +148,148 @@ class ManipulationReference(Generic, EasyResource):
         await asyncio.sleep(0.20)
         await self.slide_drawer(DRAWER_CLOSED[1] + 0.002)
 
+    async def _tcp(self) -> Point:
+        pose = (await self.motion.get_pose(self.gripper.name, "world")).pose
+        return pose.x / 1000, pose.y / 1000, pose.z / 1000
+
+    async def _cup_offset(self, name: str) -> Point:
+        cup, tcp = await asyncio.gather(self.pose(name), self._tcp())
+        x, y, z = cup.position
+        return x - tcp[0], y - tcp[1], z - tcp[2]
+
+    async def _carry(self, name: str, stage: str, target: Point, theta: float, grip: Point) -> Point:
+        motion = asyncio.create_task(self.move(stage, target, linear=True, theta=theta))
+        try:
+            while True:
+                done, _ = await asyncio.wait({motion}, timeout=0.04)
+                if done:
+                    await motion  # Propagate planner errors; never retry them as drops.
+                offset = await self._cup_offset(name)
+                # A pad is 14.75 mm tall. The measured cup centre also moves
+                # laterally as the off-centre grip pitches under load.
+                if abs(offset[2] - grip[2]) > 0.015 or math.dist(offset[:2], grip[:2]) > 0.020:
+                    raise CupDropped(f"{name} slipped during {stage}: {grip} -> {offset}")
+                if done:
+                    return offset
+        finally:
+            if not motion.done():
+                motion.cancel()
+                await asyncio.gather(motion, return_exceptions=True)
+                await self.arm.stop()
+                async with asyncio.timeout(5):
+                    while await self.arm.is_moving():
+                        await asyncio.sleep(0.04)
+
+    async def _place_cup(self, index: int, upper: Pose, lower: Pose) -> None:
+        name = CUPS[index]
+        # Downward theta rotates clockwise. Align the wide pads radially
+        # with the 30 mm tab, including yaw changes after a failed pinch.
+        theta = math.degrees(math.remainder(math.pi / 2 - upper.yaw, math.pi))
+        tcp = raised(in_world(upper, cup_handle(index)), 0.00575 - PAD_ABOVE_TCP)
+        await self.open()
+        await self.move("approach cup", raised(tcp, 0.075), theta=theta)
+        await self.move("descend to tab", tcp, linear=True, theta=theta)
+        await self.gripper.grab()
+        await asyncio.sleep(0.45)
+        grip = await self._cup_offset(name)
+        try:
+            lifted = await self._carry(name, "lift cup", raised(tcp, 0.075), theta, grip)
+            x, y, z = lower.position
+            above = x - lifted[0], y - lifted[1], z + 0.075 - lifted[2]
+            carried = await self._carry(name, "transport cup", above, theta, grip)
+            release = x - carried[0], y - carried[1], z + CUP_BASE + 0.001 - carried[2]
+            if index == 2:
+                release = await self._align_cup(index, release, z, carried, theta, grip)
+            await self._carry(name, "nest cup", release, theta, grip)
+        except CupDropped:
+            await self.open()
+            await self.move("clear dropped cup", raised(await self._tcp(), 0.075), linear=True, theta=theta)
+            raise
+        await self.open()
+        await self.move("clear nested cup", raised(release, 0.075), linear=True, theta=theta)
+
+    async def _align_cup(self, index: int, release: Point, lower_z: float,
+                         carried: Point, theta: float, grip: Point) -> Point:
+        name, receiver_name = CUPS[index], CUPS[index - 1]
+        aim = release[0], release[1], lower_z + CUP_HEIGHT + 0.014 - carried[2]
+        await self._carry(name, "approach rim", aim, theta, grip)
+        for step in range(4):
+            held, receiver, tcp = await asyncio.gather(self.pose(name), self.pose(receiver_name), self._tcp())
+            dx, dy, dz = (b - a for a, b in zip(held.position, receiver.position, strict=True))
+            if -dz < CUP_HEIGHT + 0.008:
+                raise CupDropped("insufficient rim clearance during alignment")
+            error = math.hypot(dx, dy)
+            if error < 0.0008 or step == 3:
+                if error > 0.003:
+                    raise RuntimeError("alignment did not converge over rim")
+                # Keep XY fixed once the cup descends into the rim.
+                return aim[0], aim[1], tcp[2] + dz + CUP_BASE + 0.001
+            gain = min(0.9, 0.004 / error)
+            aim = aim[0] + gain * dx, aim[1] + gain * dy, aim[2]
+            await self._carry(name, "center over receiver", aim, theta, grip)
+        raise AssertionError("alignment loop must return or raise")
+
+    async def _wait_nested(self, index: int) -> bool:
+        clock = asyncio.get_running_loop().time
+        deadline = clock() + 4
+        anchor: tuple[Pose, ...] = ()
+        stable = 0
+        async with asyncio.timeout(6):
+            while True:
+                sample = tuple(await asyncio.gather(*(self.pose(c) for c in CUPS[:index + 1])))
+                base = sample[0]
+                marker = math.dist(base.position[:2], CUP_BASE_XY)
+                pairs = tuple(zip(sample, sample[1:]))
+                if (marker > 0.04 or any(math.dist(a.position[:2], b.position[:2]) > 0.04 for a, b in pairs)
+                        or any(math.hypot(*p.orientation[1:3]) > math.sin(math.radians(20)) for p in sample)):
+                    return False
+                nested = (marker <= 0.012 and abs(base.position[2]) <= 0.003 and base.upright
+                          and all(cup_nested(a, b) for a, b in pairs))
+                if not nested:
+                    stable = 0
+                elif not stable or not all(a.near(b) for a, b in zip(anchor, sample, strict=True)):
+                    anchor, stable = sample, 1
+                else:
+                    stable += 1
+                if stable >= 5:
+                    return True
+                if clock() >= deadline:
+                    return False
+                await asyncio.sleep(0.05)
+
+    async def _stack_top(self, index: int) -> Pose:
+        top = await self.pose(CUPS[0])
+        if not top.upright or math.dist(top.position[:2], CUP_BASE_XY) > 0.012 or abs(top.position[2]) > 0.003:
+            raise RuntimeError("large cup displaced from marker")
+        for i in range(1, index):
+            upper = await self.pose(CUPS[i])
+            if not cup_nested(top, upper):
+                raise RuntimeError(f"{CUPS[i]} no longer nested")
+            top = upper
+        return top
+
     async def cups(self) -> None:
         for index in range(1, len(CUPS)):
-            upper = await self.pose(CUPS[index])
-            x, y, z = (await self.pose(CUPS[index - 1])).position
-            # Keep the inside pad above the flared rim and tab stem.
-            tcp = raised(in_world(upper, cup_handle(index)), 0.004 - PAD_ABOVE_TCP)
-            await self.transfer(CUPS[index], tcp, (x, y, z + CUP_BASE + 0.001))
+            name = CUPS[index]
+            for attempt in range(3):
+                lower = await self._stack_top(index)
+                upper = await self.pose(name)
+                if cup_nested(lower, upper):
+                    break
+                # Re-pick only upright, grounded cups clear of the stack.
+                clearance = CUP_RADII[0] + CUP_RADII[index] + 2 * CUP_FLARE
+                if (not upper.upright or abs(upper.position[2]) > 0.003
+                        or math.dist(lower.position[:2], upper.position[:2]) < clearance):
+                    raise RuntimeError(f"{name} unsafe to regrasp at {upper}")
+                try:
+                    await self._place_cup(index, upper, lower)
+                except CupDropped as exc:
+                    if attempt == 2:
+                        raise RuntimeError(f"{name}: three attempts exhausted") from exc
+                    continue
+                if not await self._wait_nested(index):
+                    raise RuntimeError(f"{name} did not nest after release")
+                break
 
     async def push_t(self) -> None:
         # Use the closed fingers as a pusher. Read back the T after each contact,

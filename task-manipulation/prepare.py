@@ -32,13 +32,17 @@ COLLIDER = '"PhysicsCollisionAPI", "PhysxCollisionAPI"'
 COLLISION_OFFSETS = "float physxCollision:contactOffset = 0.001\nfloat physxCollision:restOffset = 0\n"
 
 
-def box(name: str, at: Point, size: Point, rgb: Point, *, solid: bool = True) -> str:
+def box(name: str, at: Point, size: Point, rgb: Point, *, solid: bool = True, material: str | None = None) -> str:
     body = f'''double size = 1
     double3 xformOp:translate = {vec(at)}
     double3 xformOp:scale = {vec(size)}
     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
     {color(rgb)}'''
-    return declare("Cube", name, body + ("\n" + COLLISION_OFFSETS if solid else ""), COLLIDER if solid else "")
+    schemas = COLLIDER if solid else ""
+    if material:
+        schemas += ', "MaterialBindingAPI"'
+        body += f"\nrel material:binding:physics = <{material}>"
+    return declare("Cube", name, body + ("\n" + COLLISION_OFFSETS if solid else ""), schemas)
 
 
 def asset(path: Path, name: str, parts: str, *, mass: float | None = None) -> None:
@@ -129,8 +133,13 @@ def cup_scene(out: Path) -> str:
             parts += declare("Mesh", f"wall{side:02}", mesh, COLLIDER + ', "PhysicsMeshCollisionAPI"')
         hx, _, _ = cup_handle(index)
         parts += box("tab_stem", (radius + CUP_FLARE + 0.001, 0, CUP_HEIGHT + 0.001), (0.012, 0.014, 0.005), rgb)
-        parts += box("grasp_tab", (hx, 0, CUP_GRASP_Z), (CUP_TAB_LENGTH, 0.014, 0.019), rgb)
-        asset(out / f"{name}.usda", "Cup", parts, mass=0.080 - 0.015 * index)
+        # Only the two lifted cups need higher-friction, wider grasp tabs.
+        friction, width = (3, 0.020) if index else (2, 0.014)
+        parts += declare("Material", "Grip", f'''float physics:staticFriction = {friction}
+    float physics:dynamicFriction = {friction}
+    uniform token physxMaterial:frictionCombineMode = "average"''', '"PhysicsMaterialAPI", "PhysxMaterialAPI"')
+        parts += box("grasp_tab", (hx, 0, CUP_GRASP_Z), (CUP_TAB_LENGTH, width, 0.019), rgb, material="/Cup/Grip")
+        asset(out / f"{name}.usda", "Cup", parts, mass=(0.080, 0.045, 0.050)[index])
     return cylinder("stack_marker", (*CUP_BASE_XY, 0.00015), 0.051, 0.0002, (0.65, 0.67, 0.70), solid=False)
 
 
