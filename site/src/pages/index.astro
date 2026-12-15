@@ -16,7 +16,7 @@ const sortedSuites = [...suites].sort((a, b) =>
       <p>Viam is a harness for physical AI that empowers developers to build robots, deploy them in simulation and production, and feed back the results to training.</p>
       <p>This site hosts our proprietary and community-submitted benchmarks. Our benchmarks product is for everything from frontier manipulation challenge tasks to line-specific regression evals. Scroll down to explore, or visit our <a href="https://docs.viam.com">docs page</a> to start building in sim right now.</p>
       <div class="hero-actions">
-        <a class="button" href="#benchmark-suites">Explore benchmarks</a>
+        <a class="button explore-link" href="#benchmark-suites">Explore benchmarks</a>
         <a class="button docs-link" href="https://docs.viam.com/simulate/set-up-a-simulation/">Start building in simulation</a>
       </div>
     </div>
@@ -52,6 +52,7 @@ const sortedSuites = [...suites].sort((a, b) =>
   .hero p:not(.eyebrow) { margin: .75rem 0 0; color: var(--muted); line-height: 1.6; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
   .hero-actions .button { margin-top: 0; border: 1px solid var(--lime); }
+  .hero-actions .explore-link { display: none; }
   .hero-actions .docs-link { background: transparent; color: var(--lime); }
   .hero-image { display: block; width: 100%; height: auto; border: 1px solid var(--line); box-sizing: border-box; }
   .suites { margin-top: clamp(2rem, 6vw, 4rem); }
@@ -62,5 +63,6 @@ const sortedSuites = [...suites].sort((a, b) =>
   .suite-list p { margin: .35rem 0 0; max-width: 68ch; line-height: 1.55; }
   @media (max-width: 48rem) {
     .hero { grid-template-columns: minmax(0, 1fr); }
+    .hero-actions .explore-link { display: inline-block; }
   }
 </style>
