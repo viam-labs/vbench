@@ -1,0 +1,458 @@
+{
+  "components": [
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "dome_light": true,
+        "headless": true,
+        "livestream": false,
+        "props": [
+          {
+            "color": [
+              0.92,
+              0.14,
+              0.12
+            ],
+            "dynamic_friction": 1.5,
+            "name": "target_block",
+            "position": [
+              0.3,
+              0.08,
+              0.01565
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "size": 0.0313,
+            "static_friction": 1.5,
+            "type": "cube"
+          },
+          {
+            "name": "clutter_sugar",
+            "orientation_wxyz": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "position": [
+              0.42,
+              0.16,
+              0.025
+            ],
+            "type": "usd",
+            "usd_path": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/Props/YCB/Axis_Aligned_Physics/004_sugar_box.usd"
+          },
+          {
+            "name": "clutter_soup",
+            "orientation_wxyz": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "position": [
+              0.22,
+              0.18,
+              0.035
+            ],
+            "type": "usd",
+            "usd_path": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/Props/YCB/Axis_Aligned_Physics/005_tomato_soup_can.usd"
+          },
+          {
+            "color": [
+              0.15,
+              0.35,
+              0.88
+            ],
+            "dynamic_friction": 1,
+            "name": "clutter_block_blue",
+            "position": [
+              0.36,
+              0.02,
+              0.016
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "size": 0.032,
+            "static_friction": 1,
+            "type": "cube"
+          },
+          {
+            "color": [
+              0.92,
+              0.78,
+              0.12
+            ],
+            "dynamic_friction": 1,
+            "name": "clutter_block_yellow",
+            "position": [
+              0.24,
+              0.04,
+              0.016
+            ],
+            "scale": [
+              1.4,
+              0.9,
+              1
+            ],
+            "size": 0.032,
+            "static_friction": 1,
+            "type": "cube"
+          },
+          {
+            "mass": 5,
+            "name": "tray",
+            "orientation_wxyz": [
+              0.7071068,
+              0,
+              0,
+              0.7071068
+            ],
+            "position": [
+              0.3,
+              -0.22,
+              0.0735
+            ],
+            "type": "usd",
+            "usd_path": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/Props/KLT_Bin/small_KLT.usd"
+          },
+          {
+            "color": [
+              0.25,
+              0.26,
+              0.28
+            ],
+            "fixed": true,
+            "name": "tray_stop_pos_x",
+            "position": [
+              0.46,
+              -0.22,
+              0.02
+            ],
+            "scale": [
+              0.02,
+              0.22,
+              0.04
+            ],
+            "size": 1,
+            "type": "cube"
+          },
+          {
+            "color": [
+              0.25,
+              0.26,
+              0.28
+            ],
+            "fixed": true,
+            "name": "tray_stop_neg_x",
+            "position": [
+              0.14,
+              -0.22,
+              0.02
+            ],
+            "scale": [
+              0.02,
+              0.22,
+              0.04
+            ],
+            "size": 1,
+            "type": "cube"
+          },
+          {
+            "color": [
+              0.25,
+              0.26,
+              0.28
+            ],
+            "fixed": true,
+            "name": "tray_stop_pos_y",
+            "position": [
+              0.3,
+              -0.11,
+              0.02
+            ],
+            "scale": [
+              0.3,
+              0.02,
+              0.04
+            ],
+            "size": 1,
+            "type": "cube"
+          },
+          {
+            "color": [
+              0.25,
+              0.26,
+              0.28
+            ],
+            "fixed": true,
+            "name": "tray_stop_neg_y",
+            "position": [
+              0.3,
+              -0.33,
+              0.02
+            ],
+            "scale": [
+              0.3,
+              0.02,
+              0.04
+            ],
+            "size": 1,
+            "type": "cube"
+          }
+        ],
+        "world_state_store": ""
+      },
+      "model": "viam-labs:isaac-sim:world",
+      "name": "sim-world"
+    },
+    {
+      "api": "rdk:component:arm",
+      "attributes": {
+        "asset": "franka",
+        "end_effector_prim": "/World/arm/panda_hand",
+        "initial_joint_positions_deg": [
+          0,
+          -30,
+          0,
+          -135,
+          0,
+          105,
+          45
+        ],
+        "joint_names": [
+          "panda_joint1",
+          "panda_joint2",
+          "panda_joint3",
+          "panda_joint4",
+          "panda_joint5",
+          "panda_joint6",
+          "panda_joint7"
+        ],
+        "kinematics_url": "https://raw.githubusercontent.com/viam-modules/viam-isaac-sim/2afbf536d6e7a57f5ed8f59605d84b196198d405/kinematics/franka_panda.urdf",
+        "max_joint_deg_s": 45,
+        "max_joint_deg_s2": 90,
+        "path_tolerance_delta_deg": 2,
+        "prim_path": "/World/arm",
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": -180,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:isaac-sim:arm",
+      "name": "arm"
+    },
+    {
+      "api": "rdk:component:gripper",
+      "attributes": {
+        "arm": "arm",
+        "closed_position": 0,
+        "grab_timeout_sec": 4,
+        "joint_names": [
+          "panda_finger_joint1",
+          "panda_finger_joint2"
+        ],
+        "open_position": 0.04,
+        "position_unit": "m",
+        "tcp_offset_m": 0.1034,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "arm",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 103.4
+        }
+      },
+      "model": "viam-labs:isaac-sim:gripper",
+      "name": "gripper"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 720,
+        "target": [
+          0.28,
+          -0.05,
+          0.08
+        ],
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 850,
+          "y": -650,
+          "z": 680
+        }
+      },
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "scene-cam"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 480,
+        "local_orientation_rpy_deg": [
+          180,
+          -30,
+          0
+        ],
+        "local_position": [
+          0.04,
+          0,
+          0.04
+        ],
+        "near_clip_m": 0.01,
+        "parent_prim": "/World/arm/panda_hand",
+        "width": 640,
+        "world": "sim-world"
+      },
+      "depends_on": [
+        "arm"
+      ],
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "wrist-cam"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "floor",
+            "type": "box",
+            "x": 1200,
+            "y": 1200,
+            "z": 50
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 200,
+          "y": 0,
+          "z": -25
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "floor-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "tray-wall-px",
+            "translation": {
+              "x": 150,
+              "y": 0,
+              "z": 0
+            },
+            "type": "box",
+            "x": 16,
+            "y": 210,
+            "z": 150
+          },
+          {
+            "label": "tray-wall-nx",
+            "translation": {
+              "x": -150,
+              "y": 0,
+              "z": 0
+            },
+            "type": "box",
+            "x": 16,
+            "y": 210,
+            "z": 150
+          },
+          {
+            "label": "tray-wall-py",
+            "translation": {
+              "x": 0,
+              "y": 100,
+              "z": 0
+            },
+            "type": "box",
+            "x": 310,
+            "y": 16,
+            "z": 150
+          },
+          {
+            "label": "tray-wall-ny",
+            "translation": {
+              "x": 0,
+              "y": -100,
+              "z": 0
+            },
+            "type": "box",
+            "x": 310,
+            "y": 16,
+            "z": 150
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 300,
+          "y": -220,
+          "z": 75
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "tray-walls-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {},
+      "model": "benchmarks:clutter-pick-task:task",
+      "name": "task"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {},
+      "model": "benchmarks:clutter-pick-reference:pick",
+      "name": "pick"
+    }
+  ],
+  "modules": [
+    {
+      "module_id": "viam-labs:isaac-sim",
+      "name": "viam-labs_isaac-sim",
+      "type": "registry",
+      "version": "0.0.7-rc4"
+    },
+    {
+      "module_id": "viam:obstacle-pack",
+      "name": "viam_obstacle-pack",
+      "type": "registry",
+      "version": "0.0.6-rc.10"
+    },
+    {
+      "module_id": "benchmarks:clutter-pick-task",
+      "name": "benchmarks_clutter-pick-task",
+      "type": "registry",
+      "version": "0.1.0"
+    },
+    {
+      "module_id": "benchmarks:clutter-pick-reference",
+      "name": "benchmarks_clutter-pick-reference",
+      "type": "registry",
+      "version": "0.1.0"
+    }
+  ]
+}
