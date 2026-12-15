@@ -1,6 +1,6 @@
 {
   "title": "Industrial Manipulation",
-  "description": "Simulated single-arm manipulation tasks spanning clutter picking, connector assembly, drawer loading, planar pushing, and cup stacking.",
+  "description": "Simulated single-arm manipulation tasks spanning clutter picking, connector assembly, drawer loading, planar pushing, and cup stacking. This suite covers common manipulation tests and is a starting point for exercising a new generalist policy.",
   "tasks": [
     "clutter-pick",
     "connector-plug",
