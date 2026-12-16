@@ -1,0 +1,229 @@
+{
+  "components": [
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "dome_light": true,
+        "headless": true,
+        "livestream": false,
+        "props": [
+          {
+            "name": "drawer_tray",
+            "position": [
+              0.32,
+              -0.1,
+              0.025
+            ],
+            "type": "usd"
+          },
+          {
+            "color": [
+              0.89,
+              0.22,
+              0.26
+            ],
+            "dynamic_friction": 1.2,
+            "mass": 0.035,
+            "name": "drawer_block",
+            "position": [
+              0.26,
+              0.195,
+              0.013
+            ],
+            "size": 0.026,
+            "static_friction": 1.2,
+            "type": "cube"
+          }
+        ],
+        "world_state_store": ""
+      },
+      "model": "viam-labs:isaac-sim:world",
+      "name": "sim-world"
+    },
+    {
+      "api": "rdk:component:arm",
+      "attributes": {
+        "end_effector_prim": "/World/arm/panda_link7",
+        "initial_joint_positions_deg": [
+          0,
+          -36,
+          0,
+          -144,
+          0,
+          108,
+          0
+        ],
+        "joint_names": [
+          "panda_joint1",
+          "panda_joint2",
+          "panda_joint3",
+          "panda_joint4",
+          "panda_joint5",
+          "panda_joint6",
+          "panda_joint7"
+        ],
+        "max_joint_deg_s": 45,
+        "max_joint_deg_s2": 90,
+        "path_tolerance_delta_deg": 2,
+        "prim_path": "/World/arm",
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": -180,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:isaac-sim:arm",
+      "name": "arm"
+    },
+    {
+      "api": "rdk:component:gripper",
+      "attributes": {
+        "arm": "arm",
+        "closed_position": 0.7853981633974483,
+        "drive_damping": 8,
+        "drive_stiffness": 100,
+        "grab_timeout_sec": 4,
+        "jaw_box_mm": [
+          36,
+          124,
+          150
+        ],
+        "joint_names": [
+          "finger_joint"
+        ],
+        "open_position": 0,
+        "position_unit": "rad",
+        "tcp_offset_m": 0.256,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "arm",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 256
+        }
+      },
+      "model": "viam-labs:isaac-sim:gripper",
+      "name": "gripper"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 720,
+        "target": [
+          0.32,
+          0.02,
+          0.035
+        ],
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 650,
+          "y": 540,
+          "z": 590
+        }
+      },
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "scene-cam"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 720,
+        "local_camera_axes": "usd",
+        "local_orientation_wxyz": [
+          -0.30492391874946645,
+          0.6379822911135299,
+          0.6379822911135299,
+          -0.30492391874946645
+        ],
+        "local_position": [
+          0.001,
+          0,
+          -0.105
+        ],
+        "near_clip_m": 0.01,
+        "parent_prim": "/World/arm/Gripper/Robotiq_2F_85/base_link",
+        "width": 1280,
+        "world": "sim-world",
+        "fov_deg": 87.7
+      },
+      "depends_on": [
+        "arm"
+      ],
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "wrist-cam"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "bench",
+            "type": "box",
+            "x": 1200,
+            "y": 1200,
+            "z": 50
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 200,
+          "y": 0,
+          "z": -25
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "floor-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "task": "drawer-open-place-close"
+      },
+      "model": "benchmarks:manipulation-tasks:pick",
+      "name": "pick"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "task": "drawer-open-place-close"
+      },
+      "model": "benchmarks:manipulation-tasks:task",
+      "name": "task"
+    }
+  ],
+  "modules": [
+    {
+      "name": "viam-labs_isaac-sim",
+      "type": "local"
+    },
+    {
+      "module_id": "viam:obstacle-pack",
+      "name": "viam_obstacle-pack",
+      "type": "registry",
+      "version": "0.0.6-rc.10"
+    },
+    {
+      "name": "manipulation-tasks-local",
+      "type": "local"
+    }
+  ],
+  "services": [
+    {
+      "api": "rdk:service:shell",
+      "model": "rdk:builtin:builtin",
+      "name": "sandbox-shell"
+    }
+  ]
+}
