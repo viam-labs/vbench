@@ -17,6 +17,40 @@ PROMPT = 'Pick up the red block and put it in the purple bin.'
 JOINT_LOW = (-2.8973, -1.7628, -2.8973, -3.0718, -2.8973, -0.0175, -2.8973)
 JOINT_HIGH = (2.8973, 1.7628, 2.8973, -0.0698, 2.8973, 3.7525, 2.8973)
 HOME_JOINTS = tuple(map(math.radians, (0, -36, 0, -144, 0, 108, 0)))
+# Keep the distractors outside the seeded target window and tray entrance.
+SPACED_CLUTTER = {
+    'clutter_sugar': (0.445, 0.235, 0.025),
+    'clutter_soup': (0.205, 0.235, 0.035),
+    'clutter_block_blue': (0.415, 0.005, 0.016),
+    'clutter_block_yellow': (0.195, 0.015, 0.016),
+}
+
+
+async def reset_scene(world, grip, seed, *, spread_clutter, omit_soup=False):
+    async def timeline(command):
+        reply = await world.do_command({'command': command}, timeout=20)
+        if not reply.get('ok'):
+            raise RuntimeError(f'{command} failed: {reply}')
+
+    await timeline('reset')
+    await timeline('play')
+    await grip.open(timeout=8)
+    rng = random.Random(seed)
+    spawn = (0.30 + rng.uniform(-0.04, 0.04), 0.08 + rng.uniform(-0.03, 0.03), 0.025)
+    poses = {'target_block': spawn}
+    if spread_clutter:
+        poses.update((name, position) for name, position in SPACED_CLUTTER.items()
+                     if not omit_soup or name != 'clutter_soup')
+        await timeline('pause')
+    try:
+        for prop, position in poses.items():
+            await world.do_command({'command': 'set_prop_pose', 'prop': prop,
+                                    'position': list(position), 'orientation_wxyz': [1, 0, 0, 0]}, timeout=20)
+    finally:
+        if spread_clutter:
+            await timeline('play')
+    await asyncio.sleep(0.2)
+    return spawn
 
 
 def interpolate(value, points):
@@ -195,16 +229,7 @@ async def rollout(args):
                 await infer(warm_input)
                 print('WARMUP', round(time.monotonic() - start, 3), flush=True)
 
-            for command in ('reset', 'play'):
-                reply = await world.do_command({'command': command}, timeout=20)
-                if not reply.get('ok'):
-                    raise RuntimeError(f'{command} failed: {reply}')
-            await grip.open(timeout=8)
-            rng = random.Random(args.seed)
-            spawn = [0.30 + rng.uniform(-0.04, 0.04), 0.08 + rng.uniform(-0.03, 0.03), 0.025]
-            await world.do_command({'command':'set_prop_pose', 'prop':'target_block',
-                                    'position':spawn, 'orientation_wxyz':[1, 0, 0, 0]}, timeout=20)
-            await asyncio.sleep(0.2)
+            spawn = await reset_scene(world, grip, args.seed, spread_clutter=args.spread_clutter, omit_soup=args.omit_soup)
             block = await world.do_command({'command':'get_prop_pose', 'prop':'target_block'}, timeout=8)
             if math.dist(block['pose']['position'], spawn) > 0.003 or math.dist(await joints(), HOME_JOINTS) > 0.08:
                 raise RuntimeError('reset did not restore the intended Robotiq workcell starting state')
@@ -245,6 +270,8 @@ def main():
     parser.add_argument('--chunks', type=int, default=48)
     parser.add_argument('--socket', help='Explicit simulator viam-server Unix socket; default is 127.0.0.1:8080')
     parser.add_argument('--frames', type=Path, help='Save paired camera frames and timestamps in a new directory')
+    parser.add_argument('--spread-clutter', action='store_true', help='Reset distractors farther from the target')
+    parser.add_argument('--omit-soup', action='store_true', help='Skip resetting the soup can when it is absent from the scene')
     args = parser.parse_args()
     if not 1 <= args.chunks <= 48:
         parser.error('--chunks must be in [1, 48]')

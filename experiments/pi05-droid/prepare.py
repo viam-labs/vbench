@@ -25,7 +25,9 @@ def check_asset(path):
         raise ValueError(f'Unexpected SHA-256 for {path}: {actual}')
 
 
-def prepare(destination, isaac_exe, source, *, clutter=False):
+def prepare(destination, isaac_exe, source, *, clutter=False, omit_soup=False):
+    if omit_soup and not clutter:
+        raise ValueError('omit_soup requires clutter')
     destination = destination.resolve()
     isaac_exe = isaac_exe.resolve(strict=True)
     assets = destination / 'assets'
@@ -50,12 +52,18 @@ def prepare(destination, isaac_exe, source, *, clutter=False):
     if clutter:
         fragment = json.loads((ROOT.parents[1] / 'fragments/clutter-pick.json').read_text())
         original = next(item['attributes'] for item in fragment['components'] if item['name'] == 'sim-world')
-        components['sim-world']['props'].extend(p for p in original['props'] if p['name'].startswith('clutter_'))
-        components['droid-wrist-cam'].update(
-            local_position=[0.001, 0, -0.105],
-            local_orientation_wxyz=[-0.30492391874946645, 0.6379822911135299,
-                                    0.6379822911135299, -0.30492391874946645],
+        components['sim-world']['props'].extend(
+            p for p in original['props'] if p['name'].startswith('clutter_')
+            and (not omit_soup or p['name'] != 'clutter_soup')
         )
+        if omit_soup:
+            components['droid-wrist-cam']['local_position'][1] = -0.0443333333333333
+        else:
+            components['droid-wrist-cam'].update(
+                local_position=[0.001, 0, -0.105],
+                local_orientation_wxyz=[-0.30492391874946645, 0.6379822911135299,
+                                        0.6379822911135299, -0.30492391874946645],
+            )
     components['sim-world']['usd_stage'] = str(assets / 'butcher-block.usda')
     components['arm']['usd_path'] = str(robot)
     components['arm']['kinematics_url'] = (assets / 'robot.urdf').as_uri()
@@ -73,8 +81,12 @@ def main():
     parser.add_argument('--isaac-exe', type=Path, required=True)
     parser.add_argument('--robot-usd', type=Path, help='Reuse a local copy of the pinned USD (still checksum verified)')
     parser.add_argument('--clutter', action='store_true', help='Use four distractors and the tested symmetric wrist mount')
+    parser.add_argument('--omit-soup', action='store_true', help='With --clutter, omit the soup can and use the offset wrist mount')
     args = parser.parse_args()
-    print(prepare(args.destination, args.isaac_exe, args.robot_usd, clutter=args.clutter))
+    if args.omit_soup and not args.clutter:
+        parser.error('--omit-soup requires --clutter')
+    print(prepare(args.destination, args.isaac_exe, args.robot_usd,
+                  clutter=args.clutter, omit_soup=args.omit_soup))
 
 
 if __name__ == '__main__':

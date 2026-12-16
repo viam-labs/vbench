@@ -54,7 +54,12 @@ for the rollout. Omit `--frames` to skip recording. The generated config binds t
 loopback; use this runner only with the isolated simulator. It streams through
 `stream_joint_and_gripper` and uses the measured Robotiq calibration for both
 commands and observations. Pass `--clutter` to `prepare.py` for the tested
-four-distractor layout with the shifted symmetric wrist camera. These are
+four-distractor layout with the shifted symmetric wrist camera. Pass
+`--spread-clutter` to `rollout.py` to reset those distractors farther from the
+block while keeping its seeded start position. For the three-distractor variant,
+use `--clutter --omit-soup` with `prepare.py` and `--spread-clutter --omit-soup`
+with `rollout.py`. The generator removes the can and selects the offset wrist
+mount; the rollout skips the can during reset. These are
 separate workcell variants, not scores for v1 Clutter Pick.
 
 ### Run drawer loading, Push-T, or cup stacking locally
