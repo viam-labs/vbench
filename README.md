@@ -9,6 +9,7 @@ POC of our benchmark runner + publish flows.
 - `./task-connector-plug`: [NIST RJ45 connector assembly](task-connector-plug/README.md) (`assets/fragment.json`, `task/`, `reference/`)
 - `./task-manipulation`: drawer loading, Push-T, and cup stacking (local scene generator, shared scorer and reference module)
 - `./site`: Astro static site generator (`suites/`, `tasks/`, `scores/{suite}/{entry}/`)
+- `./experiments/pi05-droid`: experimental π₀.₅ DROID runner and isolated Franka/Robotiq workcell
 
 ## Tasks & Suites
 
@@ -24,6 +25,36 @@ POC of our benchmark runner + publish flows.
 3. add the task's scorer module as a generic component named `task`
 4. call `{"command": "batch", "n": 5}` on `task` to run and score your submission
    - pass an optional `"capture"` object (`{"command": "batch", "n": 5, "capture": {"output_dir": "runs/episodes", "upload": {"dataset_id": "..."}}}`) to record synchronized MP4 episode videos via `viam-labs:isaac-sim:world`
+
+### Run the experimental π₀.₅ DROID workcell
+
+On a Linux GPU host with Isaac Sim support, `viam-server`, `uv`, and `curl`:
+
+```sh
+git submodule update --init viam-isaac-sim
+make -C viam-isaac-sim run.sh
+EXP=$PWD/experiments/pi05-droid
+RUN=$HOME/vbench-droid-runtime
+bash "$EXP/setup.sh" "$RUN"  # pinned OpenPI/LeRobot + ~11 GiB checkpoint
+python3 "$EXP/prepare.py" "$RUN/scene" --isaac-exe "$PWD/viam-isaac-sim/run.sh"
+viam-server -config "$RUN/scene/machine.json"
+```
+
+Once that simulator is ready and playing, run from another shell at the repo root:
+
+```sh
+EXP=$PWD/experiments/pi05-droid
+RUN=$HOME/vbench-droid-runtime
+uv run --project viam-isaac-sim --locked python "$EXP/rollout.py" "$RUN" \
+  --seed 0 --frames "$RUN/seed-0-frames"
+```
+
+The runner warms the model before resetting the scene and reuses the same process
+for the rollout. Omit `--frames` to skip recording. The generated config binds to
+loopback; use this runner only with the isolated simulator. It streams through
+`stream_joint_and_gripper` and uses the measured Robotiq calibration for both
+commands and observations. This is a separate workcell variant, not a score for
+v1 Clutter Pick. The port to the new API has not been scored in Isaac Sim yet.
 
 ### Run drawer loading, Push-T, or cup stacking locally
 

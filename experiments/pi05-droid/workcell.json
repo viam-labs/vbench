@@ -1,0 +1,383 @@
+{
+  "components": [
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "dome_light": true,
+        "headless": true,
+        "isaac_default_environment": false,
+        "livestream": false,
+        "props": [
+          {
+            "color": [
+              0.92,
+              0.14,
+              0.12
+            ],
+            "dynamic_friction": 1.5,
+            "name": "target_block",
+            "position": [
+              0.3,
+              0.08,
+              0.025
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "size": 0.05,
+            "static_friction": 1.5,
+            "type": "cube"
+          },
+          {
+            "fixed": true,
+            "mass": 5,
+            "name": "tray",
+            "orientation_wxyz": [
+              0.7071068,
+              0,
+              0,
+              0.7071068
+            ],
+            "position": [
+              0.3,
+              -0.22,
+              0.0735
+            ],
+            "type": "usd",
+            "usd_path": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/Props/KLT_Bin/small_KLT.usd"
+          },
+          {
+            "color": [
+              0.76,
+              0.58,
+              0.36
+            ],
+            "dynamic_friction": 0.5,
+            "fixed": true,
+            "name": "neutral_floor",
+            "position": [
+              0.2,
+              0,
+              -0.025
+            ],
+            "scale": [
+              1.2,
+              1.2,
+              0.05
+            ],
+            "size": 1,
+            "static_friction": 0.5,
+            "type": "cube"
+          }
+        ],
+        "usd_stage": "@ASSETS@/butcher-block.usda",
+        "world_state_store": ""
+      },
+      "model": "viam-labs:isaac-sim:world",
+      "name": "sim-world"
+    },
+    {
+      "api": "rdk:component:arm",
+      "attributes": {
+        "end_effector_prim": "/World/arm/panda_link7",
+        "initial_joint_positions_deg": [
+          0,
+          -36,
+          0,
+          -144,
+          0,
+          108,
+          0
+        ],
+        "joint_names": [
+          "panda_joint1",
+          "panda_joint2",
+          "panda_joint3",
+          "panda_joint4",
+          "panda_joint5",
+          "panda_joint6",
+          "panda_joint7"
+        ],
+        "kinematics_url": "@URDF_URI@",
+        "max_joint_deg_s": 45,
+        "max_joint_deg_s2": 90,
+        "path_tolerance_delta_deg": 2,
+        "prim_path": "/World/arm",
+        "usd_path": "@ASSETS@/robot.usd",
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": -180,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:isaac-sim:arm",
+      "name": "arm"
+    },
+    {
+      "api": "rdk:component:gripper",
+      "attributes": {
+        "arm": "arm",
+        "closed_position": 0.7853981633974483,
+        "drive_damping": 8,
+        "drive_stiffness": 100,
+        "grab_timeout_sec": 4,
+        "jaw_box_mm": [
+          36,
+          124,
+          150
+        ],
+        "joint_names": [
+          "finger_joint"
+        ],
+        "open_position": 0,
+        "position_unit": "rad",
+        "tcp_offset_m": 0.256,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "arm",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 256
+        }
+      },
+      "model": "viam-labs:isaac-sim:gripper",
+      "name": "gripper"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 720,
+        "target": [
+          0.28,
+          -0.05,
+          0.08
+        ],
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 850,
+          "y": -650,
+          "z": 680
+        }
+      },
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "scene-cam"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "height": 480,
+        "local_camera_axes": "usd",
+        "local_orientation_wxyz": [
+          -0.42,
+          0.57,
+          0.576,
+          -0.409
+        ],
+        "local_position": [
+          0.011,
+          -0.031,
+          -0.074
+        ],
+        "near_clip_m": 0.01,
+        "parent_prim": "/World/arm/Gripper/Robotiq_2F_85/base_link",
+        "width": 640,
+        "world": "sim-world"
+      },
+      "depends_on": [
+        "arm"
+      ],
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "wrist-cam"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "floor",
+            "type": "box",
+            "x": 1200,
+            "y": 1200,
+            "z": 50
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 200,
+          "y": 0,
+          "z": -25
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "floor-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "geometries": [
+          {
+            "label": "tray-wall-px",
+            "translation": {
+              "x": 150,
+              "y": 0,
+              "z": 0
+            },
+            "type": "box",
+            "x": 16,
+            "y": 210,
+            "z": 150
+          },
+          {
+            "label": "tray-wall-nx",
+            "translation": {
+              "x": -150,
+              "y": 0,
+              "z": 0
+            },
+            "type": "box",
+            "x": 16,
+            "y": 210,
+            "z": 150
+          },
+          {
+            "label": "tray-wall-py",
+            "translation": {
+              "x": 0,
+              "y": 100,
+              "z": 0
+            },
+            "type": "box",
+            "x": 310,
+            "y": 16,
+            "z": 150
+          },
+          {
+            "label": "tray-wall-ny",
+            "translation": {
+              "x": 0,
+              "y": -100,
+              "z": 0
+            },
+            "type": "box",
+            "x": 310,
+            "y": 16,
+            "z": 150
+          }
+        ]
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 300,
+          "y": -220,
+          "z": 75
+        }
+      },
+      "model": "viam:obstacle-pack:obstacle",
+      "name": "tray-walls-obstacle"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {},
+      "model": "benchmarks:clutter-pick-task:task",
+      "name": "task"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {},
+      "model": "benchmarks:clutter-pick-reference:pick",
+      "name": "pick"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "fov_deg": 101,
+        "height": 720,
+        "target": [
+          0.28,
+          -0.06,
+          0.05
+        ],
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": -130,
+          "y": 570,
+          "z": 660
+        }
+      },
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "droid-scene-cam"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "fov_deg": 87.7,
+        "height": 720,
+        "local_camera_axes": "usd",
+        "local_orientation_wxyz": [
+          -0.42,
+          0.57,
+          0.576,
+          -0.409
+        ],
+        "local_position": [
+          0.011,
+          -0.031,
+          -0.074
+        ],
+        "near_clip_m": 0.01,
+        "parent_prim": "/World/arm/Gripper/Robotiq_2F_85/base_link",
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "depends_on": [
+        "arm"
+      ],
+      "model": "viam-labs:isaac-sim:camera",
+      "name": "droid-wrist-cam"
+    }
+  ],
+  "modules": [
+    {
+      "executable_path": "@ISAAC_EXE@",
+      "name": "viam-labs_isaac-sim",
+      "type": "local"
+    },
+    {
+      "module_id": "viam:obstacle-pack",
+      "name": "viam_obstacle-pack",
+      "type": "registry",
+      "version": "0.0.6-rc.10"
+    },
+    {
+      "module_id": "benchmarks:clutter-pick-task",
+      "name": "benchmarks_clutter-pick-task",
+      "type": "registry",
+      "version": "0.1.0"
+    },
+    {
+      "module_id": "benchmarks:clutter-pick-reference",
+      "name": "benchmarks_clutter-pick-reference",
+      "type": "registry",
+      "version": "0.1.0"
+    }
+  ]
+}
