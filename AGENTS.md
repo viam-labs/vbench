@@ -1,0 +1,1 @@
+avoid storing code on a remote sim machine that can get lost when the machine goes away. ideally most remote things will come from git and get shipped to remote, rather than intermittently syncing them from remote to git. things that are truly ephemeral can be remote only.
