@@ -171,9 +171,11 @@ async def rollout(args):
                 return base64.b64encode(images[0].data).decode('ascii')
 
             async def observe():
-                exterior, hand, q, percent = await asyncio.gather(
-                    rgb(scene), rgb(wrist), joints(), grip.get_percent_open(timeout=8),
+                exterior, hand, q, grip_inputs = await asyncio.gather(
+                    rgb(scene), rgb(wrist), joints(), grip.get_current_inputs(timeout=8),
                 )
+                (motor_closure,) = grip_inputs
+                percent = 1.0 - motor_closure
                 return {'observation/exterior_image_1_left': exterior,
                         'observation/wrist_image_left': hand,
                         'observation/joint_position': q,

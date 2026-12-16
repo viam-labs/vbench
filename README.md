@@ -53,8 +53,9 @@ The runner warms the model before resetting the scene and reuses the same proces
 for the rollout. Omit `--frames` to skip recording. The generated config binds to
 loopback; use this runner only with the isolated simulator. It streams through
 `stream_joint_and_gripper` and uses the measured Robotiq calibration for both
-commands and observations. This is a separate workcell variant, not a score for
-v1 Clutter Pick. The port to the new API has not been scored in Isaac Sim yet.
+commands and observations. Pass `--clutter` to `prepare.py` for the tested
+four-distractor layout with the shifted symmetric wrist camera. These are
+separate workcell variants, not scores for v1 Clutter Pick.
 
 ### Run drawer loading, Push-T, or cup stacking locally
 
