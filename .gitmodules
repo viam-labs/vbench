@@ -1,0 +1,3 @@
+[submodule "viam-isaac-sim"]
+	path = viam-isaac-sim
+	url = https://github.com/viam-modules/viam-isaac-sim.git
