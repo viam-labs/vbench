@@ -5,6 +5,93 @@
     upAxis = "Z"
 )
 def Xform "World" {
+    def Xform "LabRoom" {
+        def Cube "RoomFloor" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            double size = 1
+            double3 xformOp:translate = (0.3, 0.0, -0.76)
+            float3 xformOp:scale = (6.0, 6.0, 0.02)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            rel material:binding = </World/RoomFloorMat>
+        }
+        def Cube "BackWallPosX" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            double size = 1
+            double3 xformOp:translate = (1.65, 0.0, 0.6)
+            float3 xformOp:scale = (0.04, 5.0, 2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            rel material:binding = </World/RoomWallMat>
+        }
+        def Cube "SideWallNegY" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            double size = 1
+            double3 xformOp:translate = (0.2, -1.35, 0.6)
+            float3 xformOp:scale = (4.0, 0.04, 2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            rel material:binding = </World/RoomWallWarmMat>
+        }
+        def Cube "BackWallNegX" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            double size = 1
+            double3 xformOp:translate = (-1.1, 0.0, 0.6)
+            float3 xformOp:scale = (0.04, 5.0, 2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            rel material:binding = </World/RoomWallMat>
+        }
+        def Cube "SideWallPosY" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            double size = 1
+            double3 xformOp:translate = (0.2, 1.65, 0.6)
+            float3 xformOp:scale = (4.0, 0.04, 2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            rel material:binding = </World/RoomWallWarmMat>
+        }
+        def Cube "TableApron" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            double size = 1
+            double3 xformOp:translate = (0.2, 0.0, -0.39)
+            float3 xformOp:scale = (1.12, 1.12, 0.68)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            rel material:binding = </World/CabinetDarkMat>
+        }
+        def Cube "BackBenchCounter" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            double size = 1
+            double3 xformOp:translate = (1.32, -0.1, -0.30)
+            float3 xformOp:scale = (0.58, 2.6, 0.90)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            rel material:binding = </World/CabinetDarkMat>
+        }
+    }
+    def Material "RoomFloorMat" {
+        token outputs:surface.connect = </World/RoomFloorMat/Shader.outputs:surface>
+        def Shader "Shader" {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.24, 0.25, 0.27)
+            float inputs:roughness = 0.82
+            token outputs:surface
+        }
+    }
+    def Material "RoomWallMat" {
+        token outputs:surface.connect = </World/RoomWallMat/Shader.outputs:surface>
+        def Shader "Shader" {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.58, 0.57, 0.54)
+            float inputs:roughness = 0.88
+            token outputs:surface
+        }
+    }
+    def Material "RoomWallWarmMat" {
+        token outputs:surface.connect = </World/RoomWallWarmMat/Shader.outputs:surface>
+        def Shader "Shader" {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.52, 0.50, 0.47)
+            float inputs:roughness = 0.88
+            token outputs:surface
+        }
+    }
+    def Material "CabinetDarkMat" {
+        token outputs:surface.connect = </World/CabinetDarkMat/Shader.outputs:surface>
+        def Shader "Shader" {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.18, 0.19, 0.21)
+            float inputs:roughness = 0.72
+            token outputs:surface
+        }
+    }
     def Mesh "TableFinish" (prepend apiSchemas = ["MaterialBindingAPI"]) {
         int[] faceVertexCounts = [4]
         int[] faceVertexIndices = [0, 1, 2, 3]

@@ -20,13 +20,13 @@ HOME_JOINTS = tuple(map(math.radians, (0, -36, 0, -144, 0, 108, 0)))
 # Keep the distractors outside the seeded target window and tray entrance.
 SPACED_CLUTTER = {
     'clutter_sugar': (0.445, 0.235, 0.025),
-    'clutter_soup': (0.205, 0.235, 0.035),
+    'clutter_mustard': (0.205, 0.235, 0.030),
     'clutter_block_blue': (0.415, 0.005, 0.016),
     'clutter_block_yellow': (0.195, 0.015, 0.016),
 }
 
 
-async def reset_scene(world, grip, seed, *, spread_clutter, omit_soup=False):
+async def reset_scene(world, grip, seed, *, spread_clutter, omit_soup=False, keep_soup=False):
     async def timeline(command):
         reply = await world.do_command({'command': command}, timeout=20)
         if not reply.get('ok'):
@@ -39,8 +39,14 @@ async def reset_scene(world, grip, seed, *, spread_clutter, omit_soup=False):
     spawn = (0.30 + rng.uniform(-0.04, 0.04), 0.08 + rng.uniform(-0.03, 0.03), 0.025)
     poses = {'target_block': spawn}
     if spread_clutter:
-        poses.update((name, position) for name, position in SPACED_CLUTTER.items()
-                     if not omit_soup or name != 'clutter_soup')
+        clutter = dict(SPACED_CLUTTER)
+        if keep_soup:
+            clutter['clutter_soup'] = (0.205, 0.235, 0.035)
+            del clutter['clutter_mustard']
+        if omit_soup:
+            clutter.pop('clutter_mustard', None)
+            clutter.pop('clutter_soup', None)
+        poses.update(clutter)
         await timeline('pause')
     try:
         for prop, position in poses.items():
@@ -76,40 +82,54 @@ class JawCalibration:
         return interpolate(1.0 - percent_open, self.motor_to_closure)
 
 
-def action_prefix(joints, actions, jaw):
-    # DROID's normalized velocity is up to 0.2 rad per tick. Scale the
-    # entire vector to preserve direction within the 45 deg/s speed budget.
-    cap = math.radians(45) / 15
-    low, high = list(joints), list(joints)
+def clamp_joints(values):
+    return [min(JOINT_HIGH[i] - 0.01, max(JOINT_LOW[i] + 0.01, float(v))) for i, v in enumerate(values)]
+
+
+def action_prefix(joints, actions, jaw, *, mode='jointpos', horizon=8, binary_gripper=True, max_deg_s=124.0):
     prefix = []
-    for action in actions[:5]:
-        delta = [0.2 * value for value in action[:7]]
-        peak = max(map(abs, delta))
-        scale = min(1.0, cap / peak) if peak else 1.0
-        # Reserve room for successive same-direction deltas even if a prior
-        # target was not reached. Actual motion is governed by the sim drives.
-        for i, v in enumerate(delta):
-            room = JOINT_HIGH[i] - 0.015 - high[i] if v > 0 else low[i] - JOINT_LOW[i] - 0.015
-            if v:
-                scale = min(scale, max(0.0, room) / abs(v))
-        delta = [scale * v for v in delta]
-        for i, v in enumerate(delta):
-            low[i] += min(0.0, v)
-            high[i] += max(0.0, v)
-        prefix.append({'joint_deltas': delta, 'percent_open': jaw.percent_open(action[7])})
+    for action in actions[:horizon]:
+        grip_cmd = (1.0 if action[7] > 0.5 else 0.0) if binary_gripper else min(1.0, max(0.0, float(action[7])))
+        percent = 1.0 - grip_cmd if binary_gripper else jaw.percent_open(grip_cmd)
+        if mode == 'jointpos':
+            prefix.append({'joint_positions': clamp_joints(action[:7]), 'percent_open': percent})
+        else:
+            cap = math.radians(max_deg_s) / 15
+            delta = [0.2 * float(value) for value in action[:7]]
+            peak = max(map(abs, delta))
+            scale = min(1.0, cap / peak) if peak else 1.0
+            prefix.append({'joint_deltas': [scale * v for v in delta], 'percent_open': percent})
     return prefix
 
 
-def inference_worker(checkpoint):
+def inference_worker(checkpoint, mode='jointpos'):
+    import dataclasses
     import io
 
+    import jax
     import numpy as np
+    cache_dir = Path(checkpoint).resolve().parents[2] / 'cache/jax'
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    jax.config.update('jax_compilation_cache_dir', str(cache_dir))
+    import openpi.transforms as _transforms
     from openpi.policies.policy_config import create_trained_policy
     from openpi.training.config import get_config
     from openpi_client.image_tools import resize_with_pad
     from PIL import Image
 
     config = get_config('pi05_droid')
+    if mode == 'jointpos':
+        base_factory = config.data.data_transforms
+        config = dataclasses.replace(
+            config,
+            data=dataclasses.replace(
+                config.data,
+                data_transforms=lambda model: base_factory(model).push(
+                    inputs=[_transforms.DeltaActions(_transforms.make_bool_mask(7, -1))],
+                    outputs=[_transforms.AbsoluteActions(_transforms.make_bool_mask(7, -1))],
+                ),
+            ),
+        )
     policy = create_trained_policy(config, checkpoint)
     print('READY', flush=True)
     for line in sys.stdin:
@@ -126,7 +146,7 @@ def inference_worker(checkpoint):
 
 
 @asynccontextmanager
-async def machine(socket):
+async def machine(socket, address='127.0.0.1:8080'):
     if socket is not None:
         from grpclib.client import Channel
         from viam.components.arm.client import ArmClient
@@ -149,7 +169,13 @@ async def machine(socket):
         from viam.robot.client import RobotClient
         from viam.rpc.dial import DialOptions
 
-        client = await RobotClient.at_address('127.0.0.1:8080', RobotClient.Options(dial_options=DialOptions(insecure=True)))
+        api_key = os.environ.get('VIAM_API_KEY')
+        api_key_id = os.environ.get('VIAM_API_KEY_ID')
+        if api_key and api_key_id:
+            opts = RobotClient.Options.with_api_key(api_key=api_key, api_key_id=api_key_id)
+        else:
+            opts = RobotClient.Options(dial_options=DialOptions(insecure=True))
+        client = await RobotClient.at_address(address, opts)
         try:
             yield (Arm.from_robot(client, 'arm'), Gripper.from_robot(client, 'gripper'),
                    Generic.from_robot(client, 'sim-world'), Generic.from_robot(client, 'task'),
@@ -177,11 +203,12 @@ async def capture_views(directory, cameras):
 async def rollout(args):
     jaw = JawCalibration(json.loads((ROOT / 'assets/jaw-map.json').read_text()))
     runtime = args.runtime.resolve()
-    env = dict(os.environ, XLA_PYTHON_CLIENT_PREALLOCATE='false')
+    ckpt_name = 'pi05_droid_jointpos' if args.mode == 'jointpos' else 'pi05_droid'
+    env = dict(os.environ, XLA_PYTHON_CLIENT_PREALLOCATE='false', XLA_PYTHON_CLIENT_MEM_FRACTION='0.45')
     env['PYTHONPATH'] = str(runtime / 'lerobot')
     policy = await asyncio.create_subprocess_exec(
         str(runtime / 'openpi/.venv/bin/python'), __file__, '--infer',
-        str(runtime / 'direct/checkpoints/pi05_droid'), cwd=runtime / 'openpi', env=env,
+        str(runtime / 'direct/checkpoints' / ckpt_name), args.mode, cwd=runtime / 'openpi', env=env,
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
     )
     recording = None
@@ -191,7 +218,7 @@ async def rollout(args):
                 print(line.decode().rstrip(), file=sys.stderr)
             if not line:
                 raise RuntimeError('policy worker exited before becoming ready')
-        async with machine(args.socket) as (arm, grip, world, task, scene, wrist):
+        async with machine(args.socket, args.address) as (arm, grip, world, task, scene, wrist):
             status = await world.do_command({'command': 'status'}, timeout=8)
             if not status.get('playing') or status.get('mock'):
                 raise RuntimeError(f'expected the running Isaac Sim world: {status}')
@@ -210,10 +237,11 @@ async def rollout(args):
                 )
                 (motor_closure,) = grip_inputs
                 percent = 1.0 - motor_closure
+                grip_obs = motor_closure if args.mode == 'jointpos' else jaw.closure(percent)
                 return {'observation/exterior_image_1_left': exterior,
                         'observation/wrist_image_left': hand,
                         'observation/joint_position': q,
-                        'observation/gripper_position': [jaw.closure(percent)], 'prompt': PROMPT}
+                        'observation/gripper_position': [grip_obs], 'prompt': args.prompt}
 
             async def infer(observation):
                 policy.stdin.write(json.dumps(observation).encode() + b'\n')
@@ -229,34 +257,42 @@ async def rollout(args):
                 await infer(warm_input)
                 print('WARMUP', round(time.monotonic() - start, 3), flush=True)
 
-            spawn = await reset_scene(world, grip, args.seed, spread_clutter=args.spread_clutter, omit_soup=args.omit_soup)
-            block = await world.do_command({'command':'get_prop_pose', 'prop':'target_block'}, timeout=8)
-            if math.dist(block['pose']['position'], spawn) > 0.003 or math.dist(await joints(), HOME_JOINTS) > 0.08:
-                raise RuntimeError('reset did not restore the intended Robotiq workcell starting state')
-            if args.frames:
-                args.frames.mkdir()
-                recording = asyncio.create_task(capture_views(args.frames, (scene, wrist)))
-            try:
-                for chunk in range(args.chunks):
-                    observation = await observe()
-                    actions = await infer(observation)
-                    prefix = action_prefix(observation['observation/joint_position'], actions, jaw)
-                    reply = await world.do_command({'command':'stream_joint_and_gripper', 'arm':'arm',
-                                                    'gripper':'gripper', 'actions':prefix}, timeout=20)
-                    ticks = reply['ticks']
-                    if len(ticks) != len(prefix):
-                        raise RuntimeError(f'incomplete stream chunk {chunk}')
-                    for tick in ticks:
-                        tick['measured_droid_closure'] = jaw.closure(tick['measured_percent_open'])
-                    print('STREAM', json.dumps({'chunk':chunk, 'policy_actions':actions[:5], 'ticks':ticks}), flush=True)
-                print('RESULT', json.dumps(await task.do_command({'command':'eval'}, timeout=20)), flush=True)
-            finally:
-                if recording is not None:
-                    recording.cancel()
-                    try:
-                        await recording
-                    except asyncio.CancelledError:
-                        pass
+            seeds = [int(s) for s in args.seeds.split(',')] if args.seeds else [args.seed]
+            for episode_seed in seeds:
+                spawn = await reset_scene(world, grip, episode_seed, spread_clutter=args.spread_clutter,
+                                          omit_soup=args.omit_soup, keep_soup=args.keep_soup)
+                block = await world.do_command({'command':'get_prop_pose', 'prop':'target_block'}, timeout=8)
+                if math.dist(block['pose']['position'], spawn) > 0.006 or math.dist(await joints(), HOME_JOINTS) > 0.08:
+                    raise RuntimeError(f'reset did not restore intended starting state: block={block} spawn={spawn}')
+                frame_dir = (args.frames / f'seed-{episode_seed}' if len(seeds) > 1 else args.frames) if args.frames else None
+                if frame_dir:
+                    frame_dir.mkdir(parents=True, exist_ok=True)
+                    recording = asyncio.create_task(capture_views(frame_dir, (scene, wrist)))
+                try:
+                    for chunk in range(args.chunks):
+                        observation = await observe()
+                        actions = await infer(observation)
+                        prefix = action_prefix(observation['observation/joint_position'], actions, jaw,
+                                               mode=args.mode, horizon=args.horizon, binary_gripper=not args.continuous_gripper)
+                        reply = await world.do_command({'command':'stream_joint_and_gripper', 'arm':'arm',
+                                                        'gripper':'gripper', 'actions':prefix}, timeout=20)
+                        ticks = reply['ticks']
+                        if len(ticks) != len(prefix):
+                            raise RuntimeError(f'incomplete stream chunk {chunk}')
+                        for tick in ticks:
+                            tick['measured_droid_closure'] = jaw.closure(tick['measured_percent_open'])
+                        print('STREAM', json.dumps({'seed':episode_seed, 'chunk':chunk, 'policy_actions':actions[:args.horizon], 'ticks':ticks}), flush=True)
+                    result = dict(await task.do_command({'command':'eval'}, timeout=20))
+                    result['seed'] = episode_seed
+                    print('RESULT', json.dumps(result), flush=True)
+                finally:
+                    if recording is not None:
+                        recording.cancel()
+                        try:
+                            await recording
+                        except asyncio.CancelledError:
+                            pass
+                        recording = None
     finally:
         if policy.returncode is None:
             policy.terminate()
@@ -267,19 +303,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('runtime', type=Path)
     parser.add_argument('--seed', type=int, default=0)
-    parser.add_argument('--chunks', type=int, default=48)
-    parser.add_argument('--socket', help='Explicit simulator viam-server Unix socket; default is 127.0.0.1:8080')
-    parser.add_argument('--frames', type=Path, help='Save paired camera frames and timestamps in a new directory')
+    parser.add_argument('--seeds', help='Comma-separated list of seeds to evaluate in one warm worker session')
+    parser.add_argument('--chunks', type=int, default=40)
+    parser.add_argument('--horizon', type=int, default=8)
+    parser.add_argument('--mode', choices=('jointpos', 'jointvel'), default='jointpos')
+    parser.add_argument('--continuous-gripper', action='store_true')
+    parser.add_argument('--prompt', default=PROMPT)
+    parser.add_argument('--address', default='127.0.0.1:8080')
+    parser.add_argument('--socket', help='Explicit simulator viam-server Unix socket; default is --address')
+    parser.add_argument('--frames', type=Path, help='Save paired camera frames and timestamps in a directory')
     parser.add_argument('--spread-clutter', action='store_true', help='Reset distractors farther from the target')
-    parser.add_argument('--omit-soup', action='store_true', help='Skip resetting the soup can when it is absent from the scene')
+    parser.add_argument('--omit-soup', action='store_true', help='Skip resetting the fourth distractor when absent')
+    parser.add_argument('--keep-soup', action='store_true', help='Reset clutter_soup instead of clutter_mustard')
     args = parser.parse_args()
-    if not 1 <= args.chunks <= 48:
-        parser.error('--chunks must be in [1, 48]')
+    if not 1 <= args.chunks <= 80:
+        parser.error('--chunks must be in [1, 80]')
+    if not 1 <= args.horizon <= 15:
+        parser.error('--horizon must be in [1, 15]')
     asyncio.run(rollout(args))
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == '--infer':
-        inference_worker(sys.argv[2])
+    if len(sys.argv) in (3, 4) and sys.argv[1] == '--infer':
+        inference_worker(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else 'jointpos')
     else:
         main()

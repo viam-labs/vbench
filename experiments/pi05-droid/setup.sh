@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ $# != 1 || -z $1 ]]; then
-    echo "Usage: $0 RUNTIME" >&2
+if [[ $# -lt 1 || $# -gt 2 || -z $1 ]]; then
+    echo "Usage: $0 RUNTIME [pi05_droid|pi05_droid_jointpos]" >&2
     exit 2
 fi
+checkpoint_name=${2:-pi05_droid_jointpos}
 base=$(cd -- "$(dirname -- "$0")" && pwd)
 mkdir -p -- "$1"
 runtime=$(cd -- "$1" && pwd)
@@ -11,12 +12,25 @@ export GIT_LFS_SKIP_SMUDGE=1 GIT_TERMINAL_PROMPT=0
 export UV_CACHE_DIR="$runtime/cache/uv" UV_PYTHON_INSTALL_DIR="$runtime/cache/python"
 export UV_PROJECT_ENVIRONMENT="$runtime/openpi/.venv"
 
-manifest="$base/checkpoint.manifest"
-awk '
-    NF != 2 || $1 !~ /^checkpoints\/pi05_droid\/[a-zA-Z0-9_.\/-]+$/ ||
+case "$checkpoint_name" in
+    pi05_droid)
+        manifest="$base/checkpoint.manifest"
+        expected_lines=20
+        ;;
+    pi05_droid_jointpos)
+        manifest="$base/checkpoint-jointpos.manifest"
+        expected_lines=24
+        ;;
+    *)
+        echo "Unsupported checkpoint: $checkpoint_name" >&2
+        exit 2
+        ;;
+esac
+awk -v prefix="checkpoints/$checkpoint_name/" -v expected="$expected_lines" '
+    NF != 2 || index($1, prefix) != 1 || $1 !~ /^[a-zA-Z0-9_.\/-]+$/ ||
     $1 ~ /(^|\/)(\.{1,2})($|\/)/ || $1 ~ /\/\/|\/$/ ||
     $2 !~ /^[1-9][0-9]*$/ || seen[$1]++ { bad = 1 }
-    END { exit(bad || NR != 20) }
+    END { exit(bad || NR != expected) }
 ' "$manifest" || { echo "Invalid checkpoint manifest: $manifest" >&2; exit 1; }
 
 checkout() {
@@ -35,7 +49,7 @@ checkout() {
 checkout openpi https://github.com/Physical-Intelligence/openpi.git 215abfb217dbac7d5f1273282331b9b1866c0479
 git -C "$runtime/openpi" submodule update --init --depth=1
 checkout lerobot https://github.com/huggingface/lerobot.git 0cf864870cf29f4738d3ade893e6fd13fbd7cdb5
-(cd "$runtime/openpi"; uv sync --locked --no-install-package lerobot)
+(cd "$runtime/openpi"; uv sync --locked --no-install-package lerobot --no-install-package evdev --no-install-package pynput)
 
 mkdir -p -- "$runtime/direct"
 (
@@ -56,4 +70,4 @@ mkdir -p -- "$runtime/direct"
     ' download < "$manifest"
 )
 printf 'Python: %s\nLeRobot PYTHONPATH: %s\nCheckpoint: %s\n' \
-    "$runtime/openpi/.venv/bin/python" "$runtime/lerobot" "$runtime/direct/checkpoints/pi05_droid"
+    "$runtime/openpi/.venv/bin/python" "$runtime/lerobot" "$runtime/direct/checkpoints/$checkpoint_name"

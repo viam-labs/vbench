@@ -25,7 +25,87 @@ def check_asset(path):
         raise ValueError(f'Unexpected SHA-256 for {path}: {actual}')
 
 
-def prepare(destination, isaac_exe, source, *, clutter=False, omit_soup=False):
+MUSTARD_USD = (
+    'https://omniverse-content-production.s3-us-west-2.amazonaws.com/'
+    'Assets/Isaac/5.0/Isaac/Props/YCB/Axis_Aligned_Physics/006_mustard_bottle.usd'
+)
+
+PARALLEL_GRIP_USDA = """#usda 1.0
+(
+    defaultPrim = "panda"
+    metersPerUnit = 1
+    upAxis = "Z"
+    subLayers = [
+        @./robot.usd@
+    ]
+)
+
+over "panda" {
+    over "Gripper" {
+        over "Robotiq_2F_85" {
+            over "Joints" {
+                over "right_outer_knuckle_joint" (
+                    apiSchemas = ["IsaacJointAPI", "PhysxJointAPI", "PhysxMimicJointAPI:rotZ", "PhysicsJointStateAPI:angular"]
+                ) {
+                    float drive:angular:physics:damping = 0
+                    float drive:angular:physics:stiffness = 0
+                    float physxMimicJoint:rotZ:dampingRatio = 0
+                    float physxMimicJoint:rotZ:gearing = -1
+                    float physxMimicJoint:rotZ:naturalFrequency = 0
+                    rel physxMimicJoint:rotZ:referenceJoint = </panda/Gripper/Robotiq_2F_85/Joints/finger_joint>
+                }
+                over "right_inner_finger_joint" (
+                    apiSchemas = ["IsaacJointAPI", "PhysxJointAPI", "PhysxMimicJointAPI:rotZ", "PhysicsJointStateAPI:angular"]
+                ) {
+                    float drive:angular:physics:damping = 0
+                    float drive:angular:physics:stiffness = 0
+                    float physxMimicJoint:rotZ:dampingRatio = 0
+                    float physxMimicJoint:rotZ:gearing = -1
+                    float physxMimicJoint:rotZ:naturalFrequency = 0
+                    rel physxMimicJoint:rotZ:referenceJoint = </panda/Gripper/Robotiq_2F_85/Joints/finger_joint>
+                }
+                over "right_inner_finger_knuckle_joint" (
+                    apiSchemas = ["IsaacJointAPI", "PhysxJointAPI", "PhysxMimicJointAPI:rotZ", "PhysicsJointStateAPI:angular"]
+                ) {
+                    float drive:angular:physics:damping = 0
+                    float drive:angular:physics:stiffness = 0
+                    float physxMimicJoint:rotZ:dampingRatio = 0
+                    float physxMimicJoint:rotZ:gearing = 1
+                    float physxMimicJoint:rotZ:naturalFrequency = 0
+                    rel physxMimicJoint:rotZ:referenceJoint = </panda/Gripper/Robotiq_2F_85/Joints/finger_joint>
+                }
+                over "left_inner_finger_knuckle_joint" (
+                    apiSchemas = ["IsaacJointAPI", "PhysxJointAPI", "PhysxMimicJointAPI:rotZ", "PhysicsJointStateAPI:angular"]
+                ) {
+                    float drive:angular:physics:damping = 0
+                    float drive:angular:physics:stiffness = 0
+                    float physxMimicJoint:rotZ:dampingRatio = 0
+                    float physxMimicJoint:rotZ:gearing = 1
+                    float physxMimicJoint:rotZ:naturalFrequency = 0
+                    rel physxMimicJoint:rotZ:referenceJoint = </panda/Gripper/Robotiq_2F_85/Joints/finger_joint>
+                }
+                over "left_inner_finger_joint" (
+                    apiSchemas = ["IsaacJointAPI", "PhysxJointAPI", "PhysxMimicJointAPI:rotZ", "PhysicsJointStateAPI:angular"]
+                ) {
+                    float drive:angular:physics:damping = 0
+                    float drive:angular:physics:stiffness = 0
+                    float physxMimicJoint:rotZ:dampingRatio = 0
+                    float physxMimicJoint:rotZ:gearing = 1
+                    float physxMimicJoint:rotZ:naturalFrequency = 0
+                    rel physxMimicJoint:rotZ:referenceJoint = </panda/Gripper/Robotiq_2F_85/Joints/finger_joint>
+                }
+            }
+            over "left_outer_finger_joint" (active = false) {}
+            over "right_outer_finger_joint" (active = false) {}
+            over "left_inner_knuckle_joint" (active = false) {}
+            over "right_inner_knuckle_joint" (active = false) {}
+        }
+    }
+}
+"""
+
+
+def prepare(destination, isaac_exe, source, *, clutter=False, omit_soup=False, mustard=True):
     if omit_soup and not clutter:
         raise ValueError('omit_soup requires clutter')
     destination = destination.resolve()
@@ -46,26 +126,37 @@ def prepare(destination, isaac_exe, source, *, clutter=False, omit_soup=False):
         check_asset(robot)
     for name in ('robot.urdf', 'butcher-block.usda', 'butcher-block.png'):
         shutil.copyfile(ROOT / 'assets' / name, assets / name)
+    parallel_robot = assets / 'robot-parallel-grip.usda'
+    parallel_robot.write_text(PARALLEL_GRIP_USDA)
 
     config = json.loads((ROOT / 'workcell.json').read_text())
     components = {item['name']: item['attributes'] for item in config['components']}
     if clutter:
         fragment = json.loads((ROOT.parents[1] / 'fragments/clutter-pick.json').read_text())
         original = next(item['attributes'] for item in fragment['components'] if item['name'] == 'sim-world')
-        components['sim-world']['props'].extend(
-            p for p in original['props'] if p['name'].startswith('clutter_')
-            and (not omit_soup or p['name'] != 'clutter_soup')
-        )
-        if omit_soup:
-            components['droid-wrist-cam']['local_position'][1] = -0.0443333333333333
-        else:
-            components['droid-wrist-cam'].update(
-                local_position=[0.001, 0, -0.105],
-                local_orientation_wxyz=[-0.30492391874946645, 0.6379822911135299,
-                                        0.6379822911135299, -0.30492391874946645],
-            )
+        for raw_prop in original['props']:
+            if not raw_prop['name'].startswith('clutter_'):
+                continue
+            if omit_soup and raw_prop['name'] == 'clutter_soup':
+                continue
+            prop = dict(raw_prop)
+            if prop['name'] == 'clutter_soup' and mustard:
+                prop = {
+                    'name': 'clutter_mustard',
+                    'type': 'usd',
+                    'usd_path': MUSTARD_USD,
+                    'position': [0.22, 0.18, 0.03],
+                    'orientation_wxyz': [1, 0, 0, 0],
+                    'ccd': True,
+                }
+            elif prop.get('type') == 'cube':
+                prop.setdefault('mass', 0.04)
+                prop.setdefault('ccd', True)
+            else:
+                prop.setdefault('ccd', True)
+            components['sim-world']['props'].append(prop)
     components['sim-world']['usd_stage'] = str(assets / 'butcher-block.usda')
-    components['arm']['usd_path'] = str(robot)
+    components['arm']['usd_path'] = str(parallel_robot)
     components['arm']['kinematics_url'] = (assets / 'robot.urdf').as_uri()
     module = next(m for m in config['modules'] if m['type'] == 'local')
     module['executable_path'] = str(isaac_exe)
@@ -80,13 +171,14 @@ def main():
     parser.add_argument('destination', type=Path)
     parser.add_argument('--isaac-exe', type=Path, required=True)
     parser.add_argument('--robot-usd', type=Path, help='Reuse a local copy of the pinned USD (still checksum verified)')
-    parser.add_argument('--clutter', action='store_true', help='Use four distractors and the tested symmetric wrist mount')
-    parser.add_argument('--omit-soup', action='store_true', help='With --clutter, omit the soup can and use the offset wrist mount')
+    parser.add_argument('--clutter', action='store_true', help='Include the four clutter distractors')
+    parser.add_argument('--omit-soup', action='store_true', help='With --clutter, omit the fourth distractor')
+    parser.add_argument('--keep-soup', action='store_true', help='With --clutter, use tomato soup can instead of mustard bottle')
     args = parser.parse_args()
     if args.omit_soup and not args.clutter:
         parser.error('--omit-soup requires --clutter')
     print(prepare(args.destination, args.isaac_exe, args.robot_usd,
-                  clutter=args.clutter, omit_soup=args.omit_soup))
+                  clutter=args.clutter, omit_soup=args.omit_soup, mustard=not args.keep_soup))
 
 
 if __name__ == '__main__':
