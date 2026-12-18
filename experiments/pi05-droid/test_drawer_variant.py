@@ -83,15 +83,19 @@ class DrawerVariantTest(unittest.TestCase):
             return g.score(self.task, {g.DRAWER: drawer, g.BLOCK: block}, settled, progress)["pass"]
 
         progress.observe_drawer(open_drawer, inside_open)
-        self.assertFalse(passed())  # starting full and already open does not count
-        progress.observe_drawer(g.Pose((x, y + 0.145, z)), outside)
-        self.assertFalse(progress.opened)  # even full travel in the stock drawer is insufficient
+        self.assertFalse(progress.placed_while_open)  # starting full and already open does not record open-then-place
+        progress.observe_drawer(g.Pose((x, y + 0.060, z)), outside)
+        self.assertFalse(progress.opened)  # partial crack narrower than the block does not count
         progress.observe_drawer(open_drawer, outside)
-        self.assertFalse(passed())  # no observed placement while open
+        self.assertTrue(progress.opened)
+        self.assertFalse(progress.placed_while_open)
         progress.observe_drawer(open_drawer, inside_open)
+        self.assertTrue(progress.placed_while_open)
         self.assertFalse(passed(open_drawer, inside_open))
         self.assertFalse(passed(settled=False))
         self.assertFalse(passed(block=outside))
+        rolled_closed = g.Pose(inside_closed.position, (math.sqrt(0.5), math.sqrt(0.5), 0.0, 0.0))
+        self.assertTrue(passed(block=rolled_closed))
         self.assertTrue(passed())
 
     def test_cabinet_planner_boxes_are_centered_on_the_world_colliders(self):
