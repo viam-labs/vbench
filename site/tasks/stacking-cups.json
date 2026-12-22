@@ -4,12 +4,12 @@
   "description": "Make an upright stack by nesting three hollow cups in size order on the marked area. The scorer checks the bottom cup is on the mark, both upper cups are centered at their nesting heights, and all three cups are settled.",
   "preview_image": {
     "src": "/previews/stacking-cups.jpg",
-    "alt": "Simulator frame showing the three cups nested on the marked area"
+    "alt": "Simulator frame showing three stacked red Solo cups on the workcell"
   },
   "preview_video": {
     "src": "/previews/stacking-cups.mp4",
     "poster": "/previews/stacking-cups.jpg",
-    "label": "Successful reference run nesting all three cups (seed 2, accelerated playback)"
+    "label": "Oracle run stacking all three cups"
   },
   "fragment_url": "https://app.viam.com/fragment/2a175553-7ec7-435a-9833-2e847b901c05"
 }

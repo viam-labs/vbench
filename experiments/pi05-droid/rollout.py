@@ -21,7 +21,7 @@ DRAWER_STAGES = (
     ('close the drawer', 36),
 )
 CUPS_STAGES = (
-    ('stack the red cups', 68),
+    ('stack the red cups', 82),
 )
 PUSHT_STAGES = (
     ('push the red T block onto the green T target', 50),
@@ -62,14 +62,9 @@ async def reset_scene(world, grip, seed, *, spread_clutter, omit_soup=False, kee
             clutter.pop('clutter_mustard', None)
             clutter.pop('clutter_soup', None)
         poses.update(clutter)
-        await timeline('pause')
-    try:
-        for prop, position in poses.items():
-            await world.do_command({'command': 'set_prop_pose', 'prop': prop,
-                                    'position': list(position), 'orientation_wxyz': [1, 0, 0, 0]}, timeout=20)
-    finally:
-        if spread_clutter:
-            await timeline('play')
+    for prop, position in poses.items():
+        await world.do_command({'command': 'set_prop_pose', 'prop': prop,
+                                'position': list(position), 'orientation_wxyz': [1, 0, 0, 0]}, timeout=20)
     await asyncio.sleep(0.2)
     return spawn
 
@@ -289,6 +284,7 @@ async def rollout(args):
                 print('WARMUP', round(time.monotonic() - start, 3), flush=True)
 
             seeds = [int(s) for s in args.seeds.split(',')] if args.seeds else [args.seed]
+            collected_scores = []
             for episode_seed in seeds:
                 if args.task in ('drawer', 'cups', 'pusht', 'plug'):
                     await task.do_command({'command': 'reset', 'seed': episode_seed}, timeout=20)
@@ -330,6 +326,7 @@ async def rollout(args):
                     result['seed'] = episode_seed
                     result['timed_out'] = timed_out
                     result['chunks_completed'] = chunk
+                    collected_scores.append(result)
                     print('RESULT', json.dumps(result), flush=True)
                 finally:
                     if recording is not None:
@@ -339,6 +336,26 @@ async def rollout(args):
                         except asyncio.CancelledError:
                             pass
                         recording = None
+            if args.scores_json is not None:
+                import hashlib
+                manifest_file = ROOT / ('checkpoint-jointpos.manifest' if args.mode == 'jointpos' else 'checkpoint.manifest')
+                manifest_sha = hashlib.sha256(manifest_file.read_bytes()).hexdigest()
+                args.scores_json.parent.mkdir(parents=True, exist_ok=True)
+                payload = {
+                    'provenance': {
+                        'seeds': seeds,
+                        'task': args.task,
+                        'checkpoint': ckpt_name,
+                        'checkpoint_manifest_sha256': manifest_sha,
+                        'mode': args.mode,
+                        'horizon': args.horizon,
+                        'binary_gripper': not args.continuous_gripper,
+                        'spread_clutter': bool(args.spread_clutter),
+                        'runner': 'experiments/pi05-droid/rollout.py',
+                    },
+                    'scores': collected_scores,
+                }
+                args.scores_json.write_text(json.dumps(payload, indent=2) + '\n')
     finally:
         if policy.returncode is None:
             policy.terminate()
@@ -360,6 +377,7 @@ def main():
     parser.add_argument('--address', default='127.0.0.1:8080')
     parser.add_argument('--socket', help='Explicit simulator viam-server Unix socket; default is --address')
     parser.add_argument('--frames', type=Path, help='Save paired camera frames and timestamps in a directory')
+    parser.add_argument('--scores-json', type=Path, help='Write site-compatible scores JSON payload to this path')
     parser.add_argument('--spread-clutter', action='store_true', help='Reset distractors farther from the target')
     parser.add_argument('--omit-soup', action='store_true', help='Skip resetting the fourth distractor when absent')
     parser.add_argument('--keep-soup', action='store_true', help='Reset clutter_soup instead of clutter_mustard')

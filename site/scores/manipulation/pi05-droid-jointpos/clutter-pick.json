@@ -1,0 +1,66 @@
+{
+  "provenance": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "task": "clutter",
+    "checkpoint": "pi05_droid_jointpos",
+    "checkpoint_manifest_sha256": "50711e73acee05f1d75f0e9a983915663e4f56647c4e86933c970b76520ecf77",
+    "mode": "jointpos",
+    "horizon": 8,
+    "binary_gripper": true,
+    "spread_clutter": false,
+    "runner": "experiments/pi05-droid/rollout.py"
+  },
+  "scores": [
+    {
+      "distance": 0.2564709934919887,
+      "settled": true,
+      "pass": false,
+      "in_tray": false,
+      "seed": 0,
+      "timed_out": false,
+      "chunks_completed": 40
+    },
+    {
+      "distance": 0.09712555702904307,
+      "settled": true,
+      "pass": true,
+      "in_tray": true,
+      "seed": 1,
+      "timed_out": false,
+      "chunks_completed": 40
+    },
+    {
+      "distance": 0.0923521394870371,
+      "settled": true,
+      "in_tray": true,
+      "pass": true,
+      "seed": 2,
+      "timed_out": false,
+      "chunks_completed": 40
+    },
+    {
+      "distance": 0.04006078807475973,
+      "settled": true,
+      "in_tray": true,
+      "pass": true,
+      "seed": 3,
+      "timed_out": false,
+      "chunks_completed": 40
+    },
+    {
+      "distance": 0.1875608232493288,
+      "settled": true,
+      "pass": false,
+      "in_tray": false,
+      "seed": 4,
+      "timed_out": false,
+      "chunks_completed": 40
+    }
+  ]
+}

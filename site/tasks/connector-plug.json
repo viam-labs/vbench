@@ -4,12 +4,12 @@
   "description": "Pick up the NIST RJ45 plug from its randomized position in the loading rails and insert it into the matching NIST socket. The plug must align with the keyed cavity, reach the seated insertion depth, and remain stable. Results from the previous block-and-receptacle task are not comparable.",
   "preview_image": {
     "src": "/previews/connector-plug.jpg",
-    "alt": "Simulator frame showing the yellow RJ45 plug seated in its socket after the gripper retracts"
+    "alt": "Simulator frame showing the blue-booted RJ45 plug seated in its socket after the gripper retracts"
   },
   "preview_video": {
     "src": "/previews/connector-plug.mp4",
     "poster": "/previews/connector-plug.jpg",
-    "label": "Successful reference run seating the RJ45 plug, shown at 6× speed"
+    "label": "Oracle run seating the RJ45 plug in its socket"
   },
   "fragment_url": "https://app.viam.com/fragment/8673801a-b2c6-4ed8-9c45-95af4a580e41"
 }

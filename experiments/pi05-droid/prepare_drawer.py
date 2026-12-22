@@ -250,6 +250,7 @@ def scorer_main(source: str) -> str:
     new_reset = """        await self.world.do_command({"command": "reset"})
         await self.world.do_command({"command": "play"})
         await self.gripper.open()
+        await asyncio.sleep(0.15)
         for name, pose in poses.items():
             await self.world.do_command({
                 "command": "set_prop_pose", "prop": name,

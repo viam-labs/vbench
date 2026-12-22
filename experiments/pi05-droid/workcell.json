@@ -414,5 +414,12 @@
       "type": "registry",
       "version": "0.1.0"
     }
+  ],
+  "services": [
+    {
+      "api": "rdk:service:shell",
+      "model": "rdk:builtin:builtin",
+      "name": "sandbox-shell"
+    }
   ]
 }

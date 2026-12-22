@@ -105,29 +105,39 @@ over "panda" {
 """
 
 
-def prepare(destination, isaac_exe, source, *, clutter=False, omit_soup=False, mustard=True):
+def prepare(destination, isaac_exe, source, *, target_root=None, clutter=False, omit_soup=False, mustard=True):
     if omit_soup and not clutter:
         raise ValueError('omit_soup requires clutter')
     destination = destination.resolve()
-    isaac_exe = isaac_exe.resolve(strict=True)
     assets = destination / 'assets'
     assets.mkdir(parents=True, exist_ok=True)
-    robot = assets / 'robot.usd'
-    if source is not None or not robot.is_file():
-        with tempfile.TemporaryDirectory(dir=assets) as temp:
-            downloaded = Path(temp) / 'robot.usd'
-            if source is None:
-                subprocess.run(['curl', '-qfLsS', '--max-time', '180', '-o', str(downloaded), ASSET_URL], check=True)
-            else:
-                shutil.copyfile(source, downloaded)
-            check_asset(downloaded)
-            downloaded.replace(robot)
+    if target_root is None:
+        target_assets = assets
+        isaac_exe = isaac_exe.resolve(strict=True)
+        robot = assets / 'robot.usd'
+        if source is not None or not robot.is_file():
+            with tempfile.TemporaryDirectory(dir=assets) as temp:
+                downloaded = Path(temp) / 'robot.usd'
+                if source is None:
+                    subprocess.run(['curl', '-qfLsS', '--max-time', '180', '-o', str(downloaded), ASSET_URL], check=True)
+                else:
+                    shutil.copyfile(source, downloaded)
+                check_asset(downloaded)
+                downloaded.replace(robot)
+        else:
+            check_asset(robot)
+        robot_ref = './robot.usd'
     else:
-        check_asset(robot)
+        if not target_root.is_absolute() or not isaac_exe.is_absolute():
+            raise ValueError('target_root and isaac_exe must be absolute simulator-side paths')
+        if source is None or not source.is_absolute():
+            raise ValueError('--robot-usd must be an absolute simulator-side path when --target-root is set')
+        target_assets = target_root / 'assets'
+        robot_ref = str(source)
     for name in ('robot.urdf', 'butcher-block.usda', 'butcher-block.png'):
         shutil.copyfile(ROOT / 'assets' / name, assets / name)
     parallel_robot = assets / 'robot-parallel-grip.usda'
-    parallel_robot.write_text(PARALLEL_GRIP_USDA)
+    parallel_robot.write_text(PARALLEL_GRIP_USDA.replace('@./robot.usd@', f'@{robot_ref}@'))
 
     config = json.loads((ROOT / 'workcell.json').read_text())
     components = {item['name']: item['attributes'] for item in config['components']}
@@ -155,12 +165,13 @@ def prepare(destination, isaac_exe, source, *, clutter=False, omit_soup=False, m
             else:
                 prop.setdefault('ccd', True)
             components['sim-world']['props'].append(prop)
-    components['sim-world']['usd_stage'] = str(assets / 'butcher-block.usda')
-    components['arm']['usd_path'] = str(parallel_robot)
-    components['arm']['kinematics_url'] = (assets / 'robot.urdf').as_uri()
+    components['sim-world']['usd_stage'] = str(target_assets / 'butcher-block.usda')
+    components['arm']['usd_path'] = str(target_assets / 'robot-parallel-grip.usda')
+    components['arm']['kinematics_url'] = (target_assets / 'robot.urdf').as_uri()
     module = next(m for m in config['modules'] if m['type'] == 'local')
     module['executable_path'] = str(isaac_exe)
-    config['network'] = {'bind_address': '127.0.0.1:8080'}
+    if target_root is None:
+        config['network'] = {'bind_address': '127.0.0.1:8080'}
     path = destination / 'machine.json'
     path.write_text(json.dumps(config, indent=2) + '\n')
     return path
@@ -169,8 +180,9 @@ def prepare(destination, isaac_exe, source, *, clutter=False, omit_soup=False, m
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
+    parser.add_argument('--target-root', type=Path, help='Simulator-side bundle root for cloud configs')
     parser.add_argument('--isaac-exe', type=Path, required=True)
-    parser.add_argument('--robot-usd', type=Path, help='Reuse a local copy of the pinned USD (still checksum verified)')
+    parser.add_argument('--robot-usd', type=Path, help='Reuse a local copy or simulator-side path of the pinned USD')
     parser.add_argument('--clutter', action='store_true', help='Include the four clutter distractors')
     parser.add_argument('--omit-soup', action='store_true', help='With --clutter, omit the fourth distractor')
     parser.add_argument('--keep-soup', action='store_true', help='With --clutter, use tomato soup can instead of mustard bottle')
@@ -178,7 +190,8 @@ def main():
     if args.omit_soup and not args.clutter:
         parser.error('--omit-soup requires --clutter')
     print(prepare(args.destination, args.isaac_exe, args.robot_usd,
-                  clutter=args.clutter, omit_soup=args.omit_soup, mustard=not args.keep_soup))
+                  target_root=args.target_root, clutter=args.clutter,
+                  omit_soup=args.omit_soup, mustard=not args.keep_soup))
 
 
 if __name__ == '__main__':

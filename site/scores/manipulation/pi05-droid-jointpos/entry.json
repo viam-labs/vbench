@@ -1,0 +1,13 @@
+{
+  "policy": {
+    "kind": "base",
+    "base_model": {
+      "name": "pi05_droid_jointpos",
+      "url": "https://github.com/Physical-Intelligence/openpi"
+    },
+    "inference_module": {
+      "name": "openpi",
+      "url": "https://github.com/Physical-Intelligence/openpi"
+    }
+  }
+}

@@ -9,7 +9,7 @@
   "preview_video": {
     "src": "/previews/drawer-open-place-close.mp4",
     "poster": "/previews/drawer-open-place-close.jpg",
-    "label": "Successful reference run opening the drawer, loading the block, and closing it"
+    "label": "Oracle run opening the drawer, loading the red block, and closing it"
   },
   "fragment_url": "https://app.viam.com/fragment/15d7a7fd-6190-439e-a25e-be120a771ca0"
 }

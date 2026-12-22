@@ -12,6 +12,8 @@ from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import oracle
+import prepare
 import prepare_plug
 import prepare_pusht
 
@@ -74,6 +76,39 @@ class PushTAndPlugVariantTest(unittest.TestCase):
         machine = json.loads((self.plug / "machine.json").read_text())
         names = {c["name"] for c in machine["components"]}
         self.assertEqual(names, {"sim-world", "arm", "gripper", "scene-cam", "wrist-cam", "task", "floor-obstacle"})
+
+    def test_franka_jacobian_and_clutter_target_root(self) -> None:
+        q0 = list(oracle.HOME_JOINTS)
+        jac, p0, orient0 = oracle.franka_tcp_jacobian(q0)
+        # Home pose TCP should point straight down (+Z -> -Z in world) in front of base (-0.18, 0, 0).
+        down = oracle._rot(orient0, (0.0, 0.0, 1.0))
+        self.assertAlmostEqual(down[2], -1.0, places=3)
+        self.assertGreater(p0[0], 0.10)
+
+        # Finite-difference check on linear rows of the 6x7 Jacobian.
+        eps = 1e-6
+        for k in range(7):
+            qp = list(q0)
+            qp[k] += eps
+            _, pp, _ = oracle.franka_tcp_jacobian(qp)
+            for r in range(3):
+                self.assertAlmostEqual((pp[r] - p0[r]) / eps, jac[r][k], places=4)
+
+        dq = oracle.damped_step(jac, (0.002, -0.001, -0.003, 0.0, 0.0, 0.01))
+        self.assertEqual(len(dq), 7)
+
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "clutter"
+            prepare.prepare(
+                out,
+                Path("/sim/isaac/run.sh"),
+                Path("/sim/robot.usd"),
+                target_root=Path("/sim/clutter"),
+                clutter=True,
+            )
+            cfg = json.loads((out / "machine.json").read_text())
+            self.assertTrue(any(s["api"] == "rdk:service:shell" for s in cfg.get("services", [])))
+            self.assertIn("@/sim/robot.usd@", (out / "assets/robot-parallel-grip.usda").read_text())
 
 
 if __name__ == "__main__":

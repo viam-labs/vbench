@@ -1,0 +1,81 @@
+{
+  "provenance": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "task": "drawer",
+    "checkpoint": "pi05_droid_jointpos",
+    "checkpoint_manifest_sha256": "50711e73acee05f1d75f0e9a983915663e4f56647c4e86933c970b76520ecf77",
+    "mode": "jointpos",
+    "horizon": 8,
+    "binary_gripper": true,
+    "spread_clutter": false,
+    "runner": "experiments/pi05-droid/rollout.py"
+  },
+  "scores": [
+    {
+      "extension_m": 0.17854264974594117,
+      "closed": false,
+      "pass": false,
+      "placed_while_open": false,
+      "settled": true,
+      "in_drawer": false,
+      "opened": true,
+      "seed": 0,
+      "timed_out": false,
+      "chunks_completed": 96
+    },
+    {
+      "extension_m": 0.05728854835033417,
+      "closed": false,
+      "pass": false,
+      "placed_while_open": false,
+      "in_drawer": false,
+      "settled": true,
+      "opened": false,
+      "seed": 1,
+      "timed_out": false,
+      "chunks_completed": 96
+    },
+    {
+      "extension_m": 0.13726476058363915,
+      "closed": false,
+      "pass": false,
+      "placed_while_open": true,
+      "settled": true,
+      "in_drawer": true,
+      "opened": true,
+      "seed": 2,
+      "timed_out": false,
+      "chunks_completed": 96
+    },
+    {
+      "extension_m": 0.2850001215934753,
+      "closed": false,
+      "in_drawer": false,
+      "placed_while_open": false,
+      "pass": false,
+      "settled": true,
+      "opened": true,
+      "seed": 3,
+      "timed_out": false,
+      "chunks_completed": 96
+    },
+    {
+      "extension_m": 0.024070820212364202,
+      "closed": false,
+      "pass": false,
+      "placed_while_open": false,
+      "in_drawer": false,
+      "settled": true,
+      "opened": false,
+      "seed": 4,
+      "timed_out": false,
+      "chunks_completed": 96
+    }
+  ]
+}
