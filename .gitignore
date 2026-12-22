@@ -4,3 +4,4 @@ scores*.json
 /site/dist/
 /site/.astro/
 /site/node_modules/
+.omp/
