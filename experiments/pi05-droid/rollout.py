@@ -20,6 +20,15 @@ DRAWER_STAGES = (
     ('put the red block in the drawer', 34),
     ('close the drawer', 36),
 )
+CUPS_STAGES = (
+    ('stack the red cups', 68),
+)
+PUSHT_STAGES = (
+    ('push the red T block onto the green T target', 50),
+)
+PLUG_STAGES = (
+    ('pick up the blue connector and put it in the yellow socket', 55),
+)
 JOINT_LOW = (-2.8973, -1.7628, -2.8973, -3.0718, -2.8973, -0.0175, -2.8973)
 JOINT_HIGH = (2.8973, 1.7628, 2.8973, -0.0698, 2.8973, 3.7525, 2.8973)
 HOME_JOINTS = tuple(map(math.radians, (0, -36, 0, -144, 0, 108, 0)))
@@ -224,8 +233,8 @@ async def rollout(args):
                 print(line.decode().rstrip(), file=sys.stderr)
             if not line:
                 raise RuntimeError('policy worker exited before becoming ready')
-        scene_cam = 'scene-cam' if args.task == 'drawer' else 'droid-scene-cam'
-        wrist_cam = 'wrist-cam' if args.task == 'drawer' else 'droid-wrist-cam'
+        scene_cam = 'droid-scene-cam' if args.task == 'clutter' else 'scene-cam'
+        wrist_cam = 'droid-wrist-cam' if args.task == 'clutter' else 'wrist-cam'
         async with machine(args.socket, args.address, scene_cam=scene_cam, wrist_cam=wrist_cam) as (
             arm, grip, world, task, scene, wrist
         ):
@@ -261,11 +270,18 @@ async def rollout(args):
                     raise RuntimeError('policy worker exited during inference')
                 return json.loads(line)
 
-            schedule = (
-                [(args.prompt, args.chunks)]
-                if args.prompt is not None or args.task != 'drawer'
-                else list(DRAWER_STAGES)
-            )
+            if args.prompt is not None:
+                schedule = [(args.prompt, args.chunks)]
+            elif args.task == 'drawer':
+                schedule = list(DRAWER_STAGES)
+            elif args.task == 'cups':
+                schedule = list(CUPS_STAGES)
+            elif args.task == 'pusht':
+                schedule = list(PUSHT_STAGES)
+            elif args.task == 'plug':
+                schedule = list(PLUG_STAGES)
+            else:
+                schedule = [(PROMPT, args.chunks)]
             warm_input = await observe(schedule[0][0])
             for _ in range(2):
                 start = time.monotonic()
@@ -274,10 +290,10 @@ async def rollout(args):
 
             seeds = [int(s) for s in args.seeds.split(',')] if args.seeds else [args.seed]
             for episode_seed in seeds:
-                if args.task == 'drawer':
+                if args.task in ('drawer', 'cups', 'pusht', 'plug'):
                     await task.do_command({'command': 'reset', 'seed': episode_seed}, timeout=20)
                     if math.dist(await joints(), HOME_JOINTS) > 0.08:
-                        raise RuntimeError('drawer reset did not restore arm home state')
+                        raise RuntimeError(f'{args.task} reset did not restore arm home state')
                 else:
                     spawn = await reset_scene(world, grip, episode_seed, spread_clutter=args.spread_clutter,
                                               omit_soup=args.omit_soup, keep_soup=args.keep_soup)
@@ -289,24 +305,31 @@ async def rollout(args):
                     frame_dir.mkdir(parents=True, exist_ok=True)
                     recording = asyncio.create_task(capture_views(frame_dir, (scene, wrist)))
                 try:
+                    timed_out = False
                     chunk = 0
-                    for stage_prompt, stage_chunks in schedule:
-                        for _ in range(stage_chunks):
-                            observation = await observe(stage_prompt)
-                            actions = await infer(observation)
-                            prefix = action_prefix(observation['observation/joint_position'], actions, jaw,
-                                                   mode=args.mode, horizon=args.horizon, binary_gripper=not args.continuous_gripper)
-                            reply = await world.do_command({'command':'stream_joint_and_gripper', 'arm':'arm',
-                                                            'gripper':'gripper', 'actions':prefix}, timeout=20)
-                            ticks = reply['ticks']
-                            if len(ticks) != len(prefix):
-                                raise RuntimeError(f'incomplete stream chunk {chunk}')
-                            for tick in ticks:
-                                tick['measured_droid_closure'] = jaw.closure(tick['measured_percent_open'])
-                            print('STREAM', json.dumps({'seed':episode_seed, 'chunk':chunk, 'prompt':stage_prompt, 'policy_actions':actions[:args.horizon], 'ticks':ticks}), flush=True)
-                            chunk += 1
+                    try:
+                        async with asyncio.timeout(args.episode_timeout):
+                            for stage_prompt, stage_chunks in schedule:
+                                for _ in range(stage_chunks):
+                                    observation = await observe(stage_prompt)
+                                    actions = await infer(observation)
+                                    prefix = action_prefix(observation['observation/joint_position'], actions, jaw,
+                                                           mode=args.mode, horizon=args.horizon, binary_gripper=not args.continuous_gripper)
+                                    reply = await world.do_command({'command':'stream_joint_and_gripper', 'arm':'arm',
+                                                                    'gripper':'gripper', 'actions':prefix}, timeout=20)
+                                    ticks = reply['ticks']
+                                    if len(ticks) != len(prefix):
+                                        raise RuntimeError(f'incomplete stream chunk {chunk}')
+                                    for tick in ticks:
+                                        tick['measured_droid_closure'] = jaw.closure(tick['measured_percent_open'])
+                                    print('STREAM', json.dumps({'seed':episode_seed, 'chunk':chunk, 'prompt':stage_prompt, 'policy_actions':actions[:args.horizon], 'ticks':ticks}), flush=True)
+                                    chunk += 1
+                    except TimeoutError:
+                        timed_out = True
                     result = dict(await task.do_command({'command':'eval'}, timeout=20))
                     result['seed'] = episode_seed
+                    result['timed_out'] = timed_out
+                    result['chunks_completed'] = chunk
                     print('RESULT', json.dumps(result), flush=True)
                 finally:
                     if recording is not None:
@@ -325,7 +348,8 @@ async def rollout(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('runtime', type=Path)
-    parser.add_argument('--task', choices=('clutter', 'drawer'), default='clutter')
+    parser.add_argument('--task', choices=('clutter', 'drawer', 'cups', 'pusht', 'plug'), default='clutter')
+    parser.add_argument('--episode-timeout', type=float, default=180.0, help='Per-episode rollout timeout in seconds')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--seeds', help='Comma-separated list of seeds to evaluate in one warm worker session')
     parser.add_argument('--chunks', type=int, default=40)
@@ -340,8 +364,6 @@ def main():
     parser.add_argument('--omit-soup', action='store_true', help='Skip resetting the fourth distractor when absent')
     parser.add_argument('--keep-soup', action='store_true', help='Reset clutter_soup instead of clutter_mustard')
     args = parser.parse_args()
-    if args.prompt is None and args.task != 'drawer':
-        args.prompt = PROMPT
     if not 1 <= args.chunks <= 120:
         parser.error('--chunks must be in [1, 120]')
     if not 1 <= args.horizon <= 15:
