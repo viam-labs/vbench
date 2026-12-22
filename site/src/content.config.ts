@@ -62,6 +62,7 @@ const tasks = defineCollection({
 const entries = defineCollection({
   loader: glob({ base: './scores', pattern: '*/*/entry.json', generateId: ({ entry }) => entry.replace(/\/entry\.json$/, '') }),
   schema: z.object({
+    alias: z.string().min(1).optional(),
     policy: policySchema,
   }),
 });

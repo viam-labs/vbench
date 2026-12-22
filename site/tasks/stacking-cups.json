@@ -1,7 +1,7 @@
 {
   "title": "Stacking Cups: Nest three cups",
-  "short_description": "Nest the medium cup in the large cup, then nest the small cup in the medium cup.",
-  "description": "Make an upright stack by nesting three hollow cups in size order on the marked area. The scorer checks the bottom cup is on the mark, both upper cups are centered at their nesting heights, and all three cups are settled.",
+  "short_description": "Stack all three cups into a single upright nested tower.",
+  "description": "Make an upright stack by nesting all three red Solo cups into a single tower. The scorer checks that the bottom cup rests upright on the work surface, both upper cups are centered at their nesting heights, and all three cups are settled.",
   "preview_image": {
     "src": "/previews/stacking-cups.jpg",
     "alt": "Simulator frame showing three stacked red Solo cups on the workcell"

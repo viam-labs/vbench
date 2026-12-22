@@ -45,13 +45,21 @@ test('suite cards and compact results preserve task and score identity', t => {
   ];
   for (const { id, title, media, scores } of fixtures) {
     writeJson(join(root, 'tasks', `${id}.json`), { ...task, title, ...media });
-    if (scores) writeJson(join(root, 'scores/check/reference', `${id}.json`), { scores });
+    if (scores) {
+      const targetEntry = id === 'mixed' ? 'scores/check/reference-extra' : 'scores/check/reference';
+      writeJson(join(root, targetEntry, `${id}.json`), { scores });
+    }
   }
   writeJson(join(root, 'suites/check.json'), {
     title: 'Suite rendering fixture', description: 'Example tasks', tasks: fixtures.map(({ id }) => id),
   });
   writeJson(join(root, 'scores/check/reference/entry.json'), {
-    policy: { kind: 'reference', module: { name: 'Reference controller', url: 'https://example.com/reference' } },
+    alias: 'Reference controller',
+    policy: { kind: 'reference', module: { name: 'Primary reference', url: 'https://example.com/reference' } },
+  });
+  writeJson(join(root, 'scores/check/reference-extra/entry.json'), {
+    alias: 'Reference controller',
+    policy: { kind: 'reference', module: { name: 'Extra reference', url: 'https://example.com/reference-extra' } },
   });
   writeJson(join(root, 'scores/check/base/entry.json'), {
     policy: {
@@ -89,8 +97,12 @@ test('suite cards and compact results preserve task and score identity', t => {
   ]);
 
   const tableBody = page.match(/<tbody\b[^>]*>(.*?)<\/tbody>/s)[1];
-  const [scored, unranked, finetuned] = Array.from(tableBody.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs), m => m[1]);
-  assert.match(scored, /class="policy-name"[^>]*>\s*<a[^>]*>Reference controller<\/a>\s*<span class="policy-tag"[^>]*>Reference<\/span>\s*<\/div>/);
+  const rows = Array.from(tableBody.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs), m => m[1]);
+  assert.equal(rows.length, 3, 'aliased reference entries merge into a single suite row');
+  const [scored, unranked, finetuned] = rows;
+  assert.match(scored, /class="policy-name"[^>]*>\s*<span[^>]*>Reference controller<\/span>\s*<span class="policy-tag"[^>]*>Reference<\/span>\s*<\/div>/);
+  const mixedTaskPage = readFileSync(join(root, 'dist/task/mixed/index.html'), 'utf8');
+  assert.match(mixedTaskPage, /<a href="https:\/\/example\.com\/reference-extra"[^>]*>Extra reference<\/a>/);
   assert.doesNotMatch(scored, /class="policy-meta"/);
   assert.match(unranked, /class="policy-name"[^>]*>\s*<a[^>]*>Model<\/a>\s*<span class="policy-tag"[^>]*>Base model<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*through\s*<a[^>]*>Runtime<\/a>/);
   assert.match(finetuned, /class="policy-name"[^>]*>\s*<a[^>]*>Adapted model<\/a>\s*<span class="policy-tag"[^>]*>Fine-tuned<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*based on\s*<a[^>]*>Model<\/a>\s*through\s*<a[^>]*>Runtime<\/a>/);

@@ -10,15 +10,29 @@ export async function getStaticPaths() {
     const suiteTasks = suite.data.tasks.map(id => tasksById.get(id)!);
     const suiteEntries = entriesBySuite.get(suite.id) ?? [];
 
-    const rows = suiteEntries
-      .map(entry => {
+    const entryGroups = new Map<string, typeof suiteEntries>();
+    for (const entry of suiteEntries) {
+      const groupKey = entry.data.alias ? `alias:${entry.data.alias}` : `entry:${entry.id}`;
+      const group = entryGroups.get(groupKey) ?? [];
+      group.push(entry);
+      entryGroups.set(groupKey, group);
+    }
+
+    const rows = Array.from(entryGroups.values())
+      .map(group => {
+        const sortedGroup = [...group].sort((a, b) => a.id.localeCompare(b.id));
+        const primary = sortedGroup[0];
+        const alias = primary.data.alias;
+        const merged = sortedGroup.length > 1;
         let rateSum = 0;
         let totalPasses = 0;
         let totalAttempts = 0;
         let tasksEvaluated = 0;
         const perTask = suiteTasks.map(task => {
-          const batch = scoresByKey.get(`${entry.id}/${task.id}`);
-          if (!batch || !batch.scores.length) return null;
+          const batch = sortedGroup
+            .map(entry => scoresByKey.get(`${entry.id}/${task.id}`))
+            .find(b => b && b.scores.length);
+          if (!batch) return null;
           const summary = summarizeScores(batch.scores);
           rateSum += summary.passRate;
           totalPasses += summary.passes;
@@ -28,8 +42,10 @@ export async function getStaticPaths() {
         });
         const meanPassRate = tasksEvaluated ? rateSum / suiteTasks.length : null;
         return {
-          entryId: entry.id,
-          policy: entry.data.policy,
+          entryId: alias ?? primary.id,
+          alias,
+          merged,
+          policy: primary.data.policy,
           meanPassRate,
           tasksEvaluated,
           taskCount: suiteTasks.length,
@@ -115,7 +131,7 @@ const resultStates = {
           {rows.length ? rows.map((row, index) => (
             <tr>
               <td>{row.meanPassRate !== null ? index + 1 : <span class="muted">&mdash;</span>}</td>
-              <th scope="row" class="policy-col"><PolicyCell policy={row.policy} /></th>
+              <th scope="row" class="policy-col"><PolicyCell policy={row.policy} alias={row.alias} merged={row.merged} /></th>
               <td>{row.meanPassRate !== null ? `${(100 * row.meanPassRate).toFixed(1)}%` : <span class="muted">&mdash;</span>}</td>
               <td>{row.tasksEvaluated} / {row.taskCount}</td>
               <td>

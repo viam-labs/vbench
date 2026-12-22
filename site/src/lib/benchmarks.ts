@@ -60,6 +60,7 @@ export async function loadBenchmarkGraph() {
   }
 
   const entriesBySuite = new Map<string, SubmissionEntry[]>();
+  const aliasKindBySuite = new Map<string, SubmissionEntry['data']['policy']['kind']>();
   for (const entry of entries) {
     const parts = entry.id.split('/');
     if (parts.length !== 2) {
@@ -68,6 +69,14 @@ export async function loadBenchmarkGraph() {
     const [suiteId] = parts;
     if (!suitesById.has(suiteId)) {
       throw new Error(`scores/${entry.id}/entry.json has no matching suite "${suiteId}"`);
+    }
+    if (entry.data.alias) {
+      const aliasKey = `${suiteId}/${entry.data.alias}`;
+      const existingKind = aliasKindBySuite.get(aliasKey);
+      if (existingKind && existingKind !== entry.data.policy.kind) {
+        throw new Error(`scores/${entry.id}/entry.json alias "${entry.data.alias}" mixes "${existingKind}" and "${entry.data.policy.kind}" policies`);
+      }
+      aliasKindBySuite.set(aliasKey, entry.data.policy.kind);
     }
     const list = entriesBySuite.get(suiteId) ?? [];
     list.push(entry);
@@ -93,6 +102,23 @@ export async function loadBenchmarkGraph() {
       throw new Error(`scores/${score.id}.json task "${taskId}" is not in suite "${suiteId}"`);
     }
     scoresByKey.set(score.id, score.data);
+  }
+
+  const aliasTaskSeen = new Map<string, string>();
+  for (const entry of entries) {
+    if (!entry.data.alias) continue;
+    const [suiteId] = entry.id.split('/');
+    const suite = suitesById.get(suiteId)!;
+    for (const taskId of suite.data.tasks) {
+      const batch = scoresByKey.get(`${entry.id}/${taskId}`);
+      if (!batch || !batch.scores.length) continue;
+      const key = `${suiteId}/${entry.data.alias}/${taskId}`;
+      const prev = aliasTaskSeen.get(key);
+      if (prev) {
+        throw new Error(`scores/${entry.id}/${taskId}.json duplicates task "${taskId}" under alias "${entry.data.alias}" (already in scores/${prev}/${taskId}.json)`);
+      }
+      aliasTaskSeen.set(key, entry.id);
+    }
   }
 
   return {
