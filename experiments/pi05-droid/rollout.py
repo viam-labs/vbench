@@ -96,11 +96,14 @@ def clamp_joints(values):
     return [min(JOINT_HIGH[i] - 0.01, max(JOINT_LOW[i] + 0.01, float(v))) for i, v in enumerate(values)]
 
 
-def action_prefix(joints, actions, jaw, *, mode='jointpos', horizon=8, binary_gripper=True, max_deg_s=124.0):
+def action_prefix(joints, actions, jaw, *, mode='jointpos', horizon=8, binary_gripper=True, lock_gripper_closed=False, max_deg_s=124.0):
     prefix = []
     for action in actions[:horizon]:
-        grip_cmd = (1.0 if action[7] > 0.5 else 0.0) if binary_gripper else min(1.0, max(0.0, float(action[7])))
-        percent = 1.0 - grip_cmd if binary_gripper else jaw.percent_open(grip_cmd)
+        if lock_gripper_closed:
+            percent = 0.0
+        else:
+            grip_cmd = (1.0 if action[7] > 0.5 else 0.0) if binary_gripper else min(1.0, max(0.0, float(action[7])))
+            percent = 1.0 - grip_cmd if binary_gripper else jaw.percent_open(grip_cmd)
         if mode == 'jointpos':
             prefix.append({'joint_positions': clamp_joints(action[:7]), 'percent_open': percent})
         else:
@@ -288,6 +291,9 @@ async def rollout(args):
             for episode_seed in seeds:
                 if args.task in ('drawer', 'cups', 'pusht', 'plug'):
                     await task.do_command({'command': 'reset', 'seed': episode_seed}, timeout=20)
+                    if args.lock_gripper_closed:
+                        await grip.grab(timeout=8)
+                        await asyncio.sleep(0.3)
                     if math.dist(await joints(), HOME_JOINTS) > 0.08:
                         raise RuntimeError(f'{args.task} reset did not restore arm home state')
                 else:
@@ -310,7 +316,8 @@ async def rollout(args):
                                     observation = await observe(stage_prompt)
                                     actions = await infer(observation)
                                     prefix = action_prefix(observation['observation/joint_position'], actions, jaw,
-                                                           mode=args.mode, horizon=args.horizon, binary_gripper=not args.continuous_gripper)
+                                                           mode=args.mode, horizon=args.horizon, binary_gripper=not args.continuous_gripper,
+                                                           lock_gripper_closed=args.lock_gripper_closed)
                                     reply = await world.do_command({'command':'stream_joint_and_gripper', 'arm':'arm',
                                                                     'gripper':'gripper', 'actions':prefix}, timeout=20)
                                     ticks = reply['ticks']
@@ -373,6 +380,7 @@ def main():
     parser.add_argument('--horizon', type=int, default=8)
     parser.add_argument('--mode', choices=('jointpos', 'jointvel'), default='jointpos')
     parser.add_argument('--continuous-gripper', action='store_true')
+    parser.add_argument('--lock-gripper-closed', action='store_true', help='Keep gripper closed throughout rollout (for planar pushing)')
     parser.add_argument('--prompt', default=None)
     parser.add_argument('--address', default='127.0.0.1:8080')
     parser.add_argument('--socket', help='Explicit simulator viam-server Unix socket; default is --address')

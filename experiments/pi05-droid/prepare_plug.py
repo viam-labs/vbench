@@ -67,12 +67,62 @@ def Xform "Socket" (
             token outputs:surface
         }}
     }}
+    def Material "FunnelSlide" (prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]) {{
+        float physics:staticFriction = 0.08
+        float physics:dynamicFriction = 0.06
+        float physics:restitution = 0.0
+        uniform token physxMaterial:frictionCombineMode = "min"
+    }}
     def Cube "port_collar" (prepend apiSchemas = ["MaterialBindingAPI"]) {{
         double size = 1
         double3 xformOp:translate = (0, 0, 0.027)
         double3 xformOp:scale = (0.040, 0.040, 0.002)
         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
         rel material:binding = </Socket/PortHighlightMat>
+    }}
+    def Cube "bevel_px" (prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI", "PhysxCollisionAPI"]) {{
+        double size = 1
+        double3 xformOp:translate = (0.00906, 0, 0.03094)
+        float3 xformOp:rotateXYZ = (0, 45, 0)
+        double3 xformOp:scale = (0.003, 0.026, 0.0099)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        rel material:binding = </Socket/PortHighlightMat>
+        rel material:binding:physics = </Socket/FunnelSlide>
+        float physxCollision:contactOffset = 0.0002
+        float physxCollision:restOffset = 0.0
+    }}
+    def Cube "bevel_nx" (prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI", "PhysxCollisionAPI"]) {{
+        double size = 1
+        double3 xformOp:translate = (-0.00906, 0, 0.03094)
+        float3 xformOp:rotateXYZ = (0, -45, 0)
+        double3 xformOp:scale = (0.003, 0.026, 0.0099)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        rel material:binding = </Socket/PortHighlightMat>
+        rel material:binding:physics = </Socket/FunnelSlide>
+        float physxCollision:contactOffset = 0.0002
+        float physxCollision:restOffset = 0.0
+    }}
+    def Cube "bevel_py" (prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI", "PhysxCollisionAPI"]) {{
+        double size = 1
+        double3 xformOp:translate = (0, 0.01096, 0.03094)
+        float3 xformOp:rotateXYZ = (-45, 0, 0)
+        double3 xformOp:scale = (0.024, 0.003, 0.0099)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        rel material:binding = </Socket/PortHighlightMat>
+        rel material:binding:physics = </Socket/FunnelSlide>
+        float physxCollision:contactOffset = 0.0002
+        float physxCollision:restOffset = 0.0
+    }}
+    def Cube "bevel_ny" (prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI", "PhysxCollisionAPI"]) {{
+        double size = 1
+        double3 xformOp:translate = (0, -0.01096, 0.03094)
+        float3 xformOp:rotateXYZ = (45, 0, 0)
+        double3 xformOp:scale = (0.024, 0.003, 0.0099)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        rel material:binding = </Socket/PortHighlightMat>
+        rel material:binding:physics = </Socket/FunnelSlide>
+        float physxCollision:contactOffset = 0.0002
+        float physxCollision:restOffset = 0.0
     }}
 }}
 '''
@@ -97,14 +147,32 @@ def plug_usda(plug_ref: str) -> str:
         )
         for name, (lo, hi, co) in parts_mm.items()
     )
-    # High-contrast 28x30x32 mm blue grip boot on upper strain relief (z = 44..76 mm, clear of socket entry z < 30 mm)
-    grip_boot = _box_prim(
-        "RobotiqBoot",
-        (-0.014, -0.015, 0.044),
-        (0.014, 0.015, 0.076),
-        mat="/Plug/BootMat",
-        phys_mat="/Plug/BootGrip",
-        contact_offset=0.001,
+    # High-contrast 28x30 mm blue grip boot (z = 45..75 mm) with 3 mm top/bottom anti-roll lip flanges
+    grip_boot = (
+        _box_prim(
+            "RobotiqBoot",
+            (-0.014, -0.015, 0.045),
+            (0.014, 0.015, 0.075),
+            mat="/Plug/BootMat",
+            phys_mat="/Plug/BootGrip",
+            contact_offset=0.001,
+        )
+        + _box_prim(
+            "BootLipLo",
+            (-0.0165, -0.0180, 0.042),
+            (0.0165, 0.0180, 0.045),
+            mat="/Plug/BootMat",
+            phys_mat="/Plug/BootGrip",
+            contact_offset=0.001,
+        )
+        + _box_prim(
+            "BootLipHi",
+            (-0.0165, -0.0180, 0.075),
+            (0.0165, 0.0180, 0.078),
+            mat="/Plug/BootMat",
+            phys_mat="/Plug/BootGrip",
+            contact_offset=0.001,
+        )
     )
     return f'''#usda 1.0
 (
