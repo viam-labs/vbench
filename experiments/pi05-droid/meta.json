@@ -1,0 +1,22 @@
+{
+  "$schema": "https://dl.viam.dev/module.schema.json",
+  "module_id": "benchmarks:pi05-droid",
+  "visibility": "public",
+  "url": "https://github.com/Physical-Intelligence/openpi",
+  "description": "Physical Intelligence pi0.5 DROID zero-shot VLA policy runner for Franka Panda + Robotiq 2F-85 workcells",
+  "markdown_link": "README.md",
+  "entrypoint": "run.sh",
+  "models": [
+    {
+      "api": "rdk:component:generic",
+      "model": "benchmarks:pi05-droid:policy",
+      "short_description": "Closed-loop pi05_droid_jointpos VLA policy over Viam arm, gripper, and DROID cameras",
+      "markdown_link": "README.md#configuration"
+    }
+  ],
+  "build": {
+    "build": "make module.tar.gz",
+    "path": "module.tar.gz",
+    "arch": ["linux/amd64"]
+  }
+}

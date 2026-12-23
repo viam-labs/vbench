@@ -97,6 +97,11 @@ class PushTAndPlugVariantTest(unittest.TestCase):
         dq = oracle.damped_step(jac, (0.002, -0.001, -0.003, 0.0, 0.0, 0.01))
         self.assertEqual(len(dq), 7)
 
+        meta = json.loads((oracle.ROOT / "meta.json").read_text())
+        self.assertEqual(meta["module_id"], "benchmarks:pi05-droid")
+        self.assertEqual(meta["visibility"], "public")
+        self.assertEqual(meta["models"][0]["model"], "benchmarks:pi05-droid:policy")
+
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "clutter"
             prepare.prepare(

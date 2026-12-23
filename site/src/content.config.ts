@@ -25,7 +25,14 @@ const policySchema = z.discriminatedUnion('kind', [
     inference_module: link,
   }),
   z.object({
+    kind: z.literal('checkpoint'),
+    label: z.string().min(1).optional(),
+    checkpoint: link,
+    inference_module: link,
+  }),
+  z.object({
     kind: z.literal('base'),
+    label: z.string().min(1).optional(),
     base_model: link,
     inference_module: link,
   }),

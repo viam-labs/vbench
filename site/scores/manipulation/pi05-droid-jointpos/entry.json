@@ -1,13 +1,14 @@
 {
   "policy": {
-    "kind": "base",
-    "base_model": {
+    "kind": "checkpoint",
+    "label": "π0.5-DROID",
+    "checkpoint": {
       "name": "pi05_droid_jointpos",
-      "url": "https://github.com/Physical-Intelligence/openpi"
+      "url": "https://huggingface.co/AntimLabs/pi05_droid_jointpos"
     },
     "inference_module": {
-      "name": "openpi",
-      "url": "https://github.com/Physical-Intelligence/openpi"
+      "name": "pi05-droid",
+      "url": "https://app.viam.com/module/benchmarks/pi05-droid"
     }
   }
 }

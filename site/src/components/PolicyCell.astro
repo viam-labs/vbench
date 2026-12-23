@@ -13,6 +13,9 @@ function moduleLabel(url: string, explicitName?: string) {
   if (explicitName) return explicitName;
   return new URL(url).pathname.replace(/^\/module\//, '').replace(/^\/+|\/+$/g, '') || url;
 }
+
+const ckpt = policy.kind === 'checkpoint' ? policy.checkpoint : policy.kind === 'base' ? policy.base_model : null;
+const ckptHeadline = policy.kind === 'checkpoint' || policy.kind === 'base' ? (alias ?? policy.label) : undefined;
 ---
 
 <div class="policy-name">
@@ -22,15 +25,22 @@ function moduleLabel(url: string, explicitName?: string) {
     <a href={policy.module.url}>{alias ?? moduleLabel(policy.module.url, policy.module.name)}</a>
   ) : policy.kind === 'finetuned' ? (
     <a href={policy.model.url}>{alias ?? policy.model.name}</a>
+  ) : ckptHeadline ? (
+    <span>{ckptHeadline}</span>
   ) : (
-    <a href={policy.base_model.url}>{alias ?? policy.base_model.name}</a>
+    <a href={ckpt!.url}>{ckpt!.name}</a>
   )}
-  <span class="policy-tag">{policy.kind === 'reference' ? 'Reference' : policy.kind === 'finetuned' ? 'Fine-tuned' : 'Base model'}</span>
+  {policy.kind === 'reference' && <span class="policy-tag">Reference</span>}
+  {policy.kind === 'finetuned' && <span class="policy-tag">Fine-tuned</span>}
 </div>
 {policy.kind !== 'reference' && (
   <div class="policy-meta">
-    {policy.kind === 'finetuned' && (
+    {policy.kind === 'finetuned' ? (
       <>based on <a href={policy.base_model.url}>{policy.base_model.name}</a>{' '}</>
+    ) : ckptHeadline ? (
+      <>checkpoint <a href={ckpt!.url}>{ckpt!.name}</a>{' '}</>
+    ) : (
+      <>checkpoint{' '}</>
     )}
     through <a href={policy.inference_module.url}>{policy.inference_module.name}</a>
   </div>

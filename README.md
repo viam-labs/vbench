@@ -136,7 +136,7 @@ to `run` or `batch` to record locally. No cloud upload is configured for these t
    Set an optional top-level `"alias"` string in `entry.json` to merge per-task modules (for example, separate task reference controllers) into one combined row on the suite leaderboard while preserving each module's own link on individual task pages.
    For ML policies:
    - `"kind": "finetuned"` with `model`, `base_model`, and `inference_module` (`{ "name": "...", "url": "https://..." }`)
-   - `"kind": "base"` with `base_model` and `inference_module`
+   - `"kind": "checkpoint"` with optional `label`, `checkpoint`, and `inference_module` (`{ "name": "...", "url": "https://..." }`)
 2. save raw `{"scores": [...]}` output from `{"command": "batch"}` directly to `site/scores/<suite-slug>/<entry-slug>/<task-slug>.json`
 
 ### Deploy the static site
