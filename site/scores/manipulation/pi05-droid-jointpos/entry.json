@@ -1,7 +1,7 @@
 {
   "policy": {
     "kind": "checkpoint",
-    "label": "π0.5-DROID",
+    "label": "pi0.5",
     "checkpoint": {
       "name": "pi05_droid_jointpos",
       "url": "https://huggingface.co/AntimLabs/pi05_droid_jointpos"

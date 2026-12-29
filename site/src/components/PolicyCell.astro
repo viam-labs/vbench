@@ -33,22 +33,24 @@ const ckptHeadline = policy.kind === 'checkpoint' || policy.kind === 'base' ? (a
   {policy.kind === 'reference' && <span class="policy-tag">Reference</span>}
   {policy.kind === 'finetuned' && <span class="policy-tag">Fine-tuned</span>}
 </div>
-{policy.kind !== 'reference' && (
+{policy.kind === 'finetuned' && (
   <div class="policy-meta">
-    {policy.kind === 'finetuned' ? (
-      <>based on <a href={policy.base_model.url}>{policy.base_model.name}</a>{' '}</>
-    ) : ckptHeadline ? (
-      <>checkpoint <a href={ckpt!.url}>{ckpt!.name}</a>{' '}</>
-    ) : (
-      <>checkpoint{' '}</>
+    <div>based on <a href={policy.base_model.url}>{policy.base_model.name}</a></div>
+    <div>inference runner <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
+  </div>
+)}
+{ckpt && (
+  <div class="policy-meta">
+    {ckptHeadline && (
+      <div>checkpoint <a href={ckpt.url}>{ckpt.name}</a></div>
     )}
-    through <a href={policy.inference_module.url}>{policy.inference_module.name}</a>
+    <div>inference runner <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
   </div>
 )}
 
 <style>
   .policy-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .45rem; }
-  .policy-meta { margin-top: .2rem; color: var(--muted); font-size: .85rem; font-weight: 400; }
+  .policy-meta { display: grid; gap: .12rem; margin-top: .22rem; color: var(--muted); font-size: .85rem; font-weight: 400; line-height: 1.35; }
   .policy-name a, .policy-meta a { overflow-wrap: anywhere; }
   .policy-tag {
     display: inline-block;
