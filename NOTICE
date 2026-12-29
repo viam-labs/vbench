@@ -1,0 +1,15 @@
+Viam Benchmarks (vbench)
+Copyright 2026 Viam Inc.
+
+This product includes software and kinematic/scene definitions derived from the
+following Apache-2.0 licensed projects:
+
+- Franka Emika Panda URDF kinematics (`experiments/pi05-droid/assets/robot.urdf`),
+  derived from `viam-modules/viam-isaac-sim` (`kinematics/franka_panda.urdf`) and
+  `frankaemika/franka_ros` (`franka_description`), licensed under the Apache
+  License, Version 2.0.
+
+- UFactory Lite 6 kinematic chain parameters
+  (`task-connector-plug/reference/lite6.py`), derived from
+  `viam-modules/viam-ufactory-xarm` (`arm/lite6_kinematics.json`), licensed under
+  the Apache License, Version 2.0.

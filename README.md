@@ -4,7 +4,6 @@ POC of our benchmark runner + publish flows.
 
 ## What's in this repo
 
-- `./omts`, `./task`, `./example`: machine tending workcell fragment, scorer module, and reference implementation
 - `./task-clutter-pick`: clutter-pick benchmark (`assets/fragment.json`, `task/`, `reference/`)
 - `./task-connector-plug`: [NIST RJ45 connector assembly](task-connector-plug/README.md) (`assets/fragment.json`, `task/`, `reference/`)
 - `./task-manipulation`: drawer loading, Push-T, and cup stacking (local scene generator, shared scorer and reference module)
@@ -16,7 +15,6 @@ POC of our benchmark runner + publish flows.
 ### Update a fragment
 
 - to update a fragment config, paste the JSON on the web or use the Viam MCP (`CLI` can't edit fragments directly)
-- to update the OMTS USD package, `cd omts && ORG_ID=... make upload-package`
 
 ### Run a benchmark
 
@@ -133,9 +131,10 @@ to `run` or `batch` to record locally. No cloud upload is configured for these t
      }
    }
    ```
+   Set an optional top-level `"alias"` string in `entry.json` to merge per-task modules (for example, separate task reference controllers) into one combined row on the suite leaderboard while preserving each module's own link on individual task pages.
    For ML policies:
    - `"kind": "finetuned"` with `model`, `base_model`, and `inference_module` (`{ "name": "...", "url": "https://..." }`)
-   - `"kind": "base"` with `base_model` and `inference_module`
+   - `"kind": "checkpoint"` with optional `label`, `checkpoint`, and `inference_module` (`{ "name": "...", "url": "https://..." }`)
 2. save raw `{"scores": [...]}` output from `{"command": "batch"}` directly to `site/scores/<suite-slug>/<entry-slug>/<task-slug>.json`
 
 ### Deploy the static site

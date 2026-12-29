@@ -3,38 +3,54 @@ import type { Policy } from '../content.config';
 
 interface Props {
   policy: Policy;
+  alias?: string;
+  merged?: boolean;
 }
 
-const { policy } = Astro.props;
+const { policy, alias, merged = false } = Astro.props;
 
 function moduleLabel(url: string, explicitName?: string) {
   if (explicitName) return explicitName;
   return new URL(url).pathname.replace(/^\/module\//, '').replace(/^\/+|\/+$/g, '') || url;
 }
+
+const ckpt = policy.kind === 'checkpoint' ? policy.checkpoint : policy.kind === 'base' ? policy.base_model : null;
+const ckptHeadline = policy.kind === 'checkpoint' || policy.kind === 'base' ? (alias ?? policy.label) : undefined;
 ---
 
 <div class="policy-name">
-  {policy.kind === 'reference' ? (
-    <a href={policy.module.url}>{moduleLabel(policy.module.url, policy.module.name)}</a>
+  {merged && alias ? (
+    <span>{alias}</span>
+  ) : policy.kind === 'reference' ? (
+    <a href={policy.module.url}>{alias ?? moduleLabel(policy.module.url, policy.module.name)}</a>
   ) : policy.kind === 'finetuned' ? (
-    <a href={policy.model.url}>{policy.model.name}</a>
+    <a href={policy.model.url}>{alias ?? policy.model.name}</a>
+  ) : ckptHeadline ? (
+    <span>{ckptHeadline}</span>
   ) : (
-    <a href={policy.base_model.url}>{policy.base_model.name}</a>
+    <a href={ckpt!.url}>{ckpt!.name}</a>
   )}
-  <span class="policy-tag">{policy.kind === 'reference' ? 'Reference' : policy.kind === 'finetuned' ? 'Fine-tuned' : 'Base model'}</span>
+  {policy.kind === 'reference' && <span class="policy-tag">Reference</span>}
+  {policy.kind === 'finetuned' && <span class="policy-tag">Fine-tuned</span>}
 </div>
-{policy.kind !== 'reference' && (
+{policy.kind === 'finetuned' && (
   <div class="policy-meta">
-    {policy.kind === 'finetuned' && (
-      <>based on <a href={policy.base_model.url}>{policy.base_model.name}</a>{' '}</>
+    <div>based on <a href={policy.base_model.url}>{policy.base_model.name}</a></div>
+    <div>harness <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
+  </div>
+)}
+{ckpt && (
+  <div class="policy-meta">
+    {ckptHeadline && (
+      <div>checkpoint <a href={ckpt.url}>{ckpt.name}</a></div>
     )}
-    through <a href={policy.inference_module.url}>{policy.inference_module.name}</a>
+    <div>harness <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
   </div>
 )}
 
 <style>
   .policy-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .45rem; }
-  .policy-meta { margin-top: .2rem; color: var(--muted); font-size: .85rem; font-weight: 400; }
+  .policy-meta { display: grid; gap: .12rem; margin-top: .22rem; color: var(--muted); font-size: .85rem; font-weight: 400; line-height: 1.35; }
   .policy-name a, .policy-meta a { overflow-wrap: anywhere; }
   .policy-tag {
     display: inline-block;

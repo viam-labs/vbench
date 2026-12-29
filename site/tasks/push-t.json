@@ -1,15 +1,15 @@
 {
   "title": "Push-T: Align the block",
   "short_description": "Push a T-shaped block across the work surface to match its target footprint.",
-  "description": "Push the blue T block across the bench without lifting it. Success requires at least 85% footprint intersection over union with the green target, and the block must finish stationary and flat on the work surface.",
+  "description": "Push the red T block across the bench without lifting it. Success requires at least 85% footprint intersection over union with the green target, and the block must finish stationary and flat on the work surface.",
   "preview_image": {
     "src": "/previews/push-t.jpg",
-    "alt": "Simulator frame showing the gripper beside the blue T-shaped block and its green target"
+    "alt": "Simulator frame showing the gripper pushing the red T-shaped block toward its green target"
   },
   "preview_video": {
     "src": "/previews/push-t.mp4",
     "poster": "/previews/push-t.jpg",
-    "label": "Successful reference run pushing the T-shaped block onto its target"
+    "label": "Oracle run pushing the T-shaped block onto its target"
   },
   "fragment_url": "https://app.viam.com/fragment/1d9879c1-c828-45df-b4a7-35e73d76a30f"
 }

@@ -235,6 +235,30 @@ def scorer_reference(source: str) -> str:
     return source[:start] + drawer + source[end:]
 
 
+def scorer_main(source: str) -> str:
+    old_reset = """        await self.world.do_command({"command": "reset"})
+        await self.gripper.open()
+        await self.world.do_command({"command": "pause"})
+        try:
+            for name, pose in poses.items():
+                await self.world.do_command({
+                    "command": "set_prop_pose", "prop": name,
+                    "position": list(pose.position), "orientation_wxyz": list(pose.orientation),
+                })
+        finally:
+            await self.world.do_command({"command": "play"})"""
+    new_reset = """        await self.world.do_command({"command": "reset"})
+        await self.world.do_command({"command": "play"})
+        await self.gripper.open()
+        await asyncio.sleep(0.15)
+        for name, pose in poses.items():
+            await self.world.do_command({
+                "command": "set_prop_pose", "prop": name,
+                "position": list(pose.position), "orientation_wxyz": list(pose.orientation),
+            })"""
+    return replace_once(source, old_reset, new_reset)
+
+
 def write_scorer(out: Path) -> None:
     scorer = out / "scorer"
     scorer.mkdir(parents=True, exist_ok=True)
@@ -249,6 +273,8 @@ def write_scorer(out: Path) -> None:
             (out / name).write_bytes(pinned)
         elif name == "reference.py":
             pinned = scorer_reference(pinned.decode()).encode()
+        elif name == "main.py":
+            pinned = scorer_main(pinned.decode()).encode()
         (scorer / name).write_bytes(pinned)
     (scorer / "run.sh").chmod(0o755)
 

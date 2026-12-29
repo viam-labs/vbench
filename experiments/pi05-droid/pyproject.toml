@@ -1,0 +1,5 @@
+[project]
+name = "vbench-pi05-droid"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["viam-sdk==0.85.2"]
