@@ -9,11 +9,6 @@ following Apache-2.0 licensed projects:
   `frankaemika/franka_ros` (`franka_description`), licensed under the Apache
   License, Version 2.0.
 
-- Open Machine Tending Benchmark scene and CNC cover planner geometry
-  (`omts/workcell.usda`, `omts/cnc-cover.urdf`), simplified from
-  `intrinsic-ai/intrinsic-omts` (Copyright Intrinsic Innovation LLC), licensed
-  under the Apache License, Version 2.0.
-
 - UFactory Lite 6 kinematic chain parameters
   (`task-connector-plug/reference/lite6.py`), derived from
   `viam-modules/viam-ufactory-xarm` (`arm/lite6_kinematics.json`), licensed under

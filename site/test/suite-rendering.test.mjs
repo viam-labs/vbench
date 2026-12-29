@@ -106,8 +106,8 @@ test('suite cards and compact results preserve task and score identity', t => {
   assert.match(mixedTaskPage, /<a href="https:\/\/example\.com\/reference-extra"[^>]*>Extra reference<\/a>/);
   assert.doesNotMatch(scored, /class="policy-meta"/);
   assert.doesNotMatch(unranked, /policy-tag/);
-  assert.match(unranked, /class="policy-name"[^>]*>\s*<span[^>]*>pi0\.5<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*<div[^>]*>checkpoint\s*<a[^>]*>Model<\/a><\/div>\s*<div[^>]*>inference runner\s*<a[^>]*>Runtime<\/a><\/div>/);
-  assert.match(finetuned, /class="policy-name"[^>]*>\s*<a[^>]*>Adapted model<\/a>\s*<span class="policy-tag"[^>]*>Fine-tuned<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*<div[^>]*>based on\s*<a[^>]*>Model<\/a><\/div>\s*<div[^>]*>inference runner\s*<a[^>]*>Runtime<\/a><\/div>/);
+  assert.match(unranked, /class="policy-name"[^>]*>\s*<span[^>]*>pi0\.5<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*<div[^>]*>checkpoint\s*<a[^>]*>Model<\/a><\/div>\s*<div[^>]*>harness\s*<a[^>]*>Runtime<\/a><\/div>/);
+  assert.match(finetuned, /class="policy-name"[^>]*>\s*<a[^>]*>Adapted model<\/a>\s*<span class="policy-tag"[^>]*>Fine-tuned<\/span>\s*<\/div>\s*<div class="policy-meta"[^>]*>\s*<div[^>]*>based on\s*<a[^>]*>Model<\/a><\/div>\s*<div[^>]*>harness\s*<a[^>]*>Runtime<\/a><\/div>/);
   assert.match(scored, /<td\b[^>]*>26\.7%<\/td>\s*<td\b[^>]*>3 \/ 5<\/td>/);
   assert.match(unranked, /<td\b[^>]*>0 \/ 5<\/td>/);
   assert.deepEqual(Array.from(

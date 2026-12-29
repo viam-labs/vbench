@@ -4,7 +4,6 @@ POC of our benchmark runner + publish flows.
 
 ## What's in this repo
 
-- `./omts`, `./task`, `./example`: machine tending workcell fragment, scorer module, and reference implementation
 - `./task-clutter-pick`: clutter-pick benchmark (`assets/fragment.json`, `task/`, `reference/`)
 - `./task-connector-plug`: [NIST RJ45 connector assembly](task-connector-plug/README.md) (`assets/fragment.json`, `task/`, `reference/`)
 - `./task-manipulation`: drawer loading, Push-T, and cup stacking (local scene generator, shared scorer and reference module)
@@ -16,7 +15,6 @@ POC of our benchmark runner + publish flows.
 ### Update a fragment
 
 - to update a fragment config, paste the JSON on the web or use the Viam MCP (`CLI` can't edit fragments directly)
-- to update the OMTS USD package, `cd omts && ORG_ID=... make upload-package`
 
 ### Run a benchmark
 

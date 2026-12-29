@@ -36,7 +36,7 @@ const ckptHeadline = policy.kind === 'checkpoint' || policy.kind === 'base' ? (a
 {policy.kind === 'finetuned' && (
   <div class="policy-meta">
     <div>based on <a href={policy.base_model.url}>{policy.base_model.name}</a></div>
-    <div>inference runner <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
+    <div>harness <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
   </div>
 )}
 {ckpt && (
@@ -44,7 +44,7 @@ const ckptHeadline = policy.kind === 'checkpoint' || policy.kind === 'base' ? (a
     {ckptHeadline && (
       <div>checkpoint <a href={ckpt.url}>{ckpt.name}</a></div>
     )}
-    <div>inference runner <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
+    <div>harness <a href={policy.inference_module.url}>{policy.inference_module.name}</a></div>
   </div>
 )}
 
