@@ -2,7 +2,7 @@
   "$schema": "https://dl.viam.dev/module.schema.json",
   "module_id": "benchmarks:pi05-droid",
   "visibility": "public",
-  "url": "https://github.com/Physical-Intelligence/openpi",
+  "url": "https://github.com/viam-labs/vbench",
   "description": "Physical Intelligence pi0.5 DROID zero-shot VLA policy runner for Franka Panda + Robotiq 2F-85 workcells",
   "markdown_link": "README.md",
   "entrypoint": "run.sh",
